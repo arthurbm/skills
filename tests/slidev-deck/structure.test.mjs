@@ -52,7 +52,53 @@ async function imagesOf(dir) {
   return { shown, missing }
 }
 
+// Every element on the slide on screen: its class and how it looks once
+// nothing moves.
+function look(page) {
+  return [...page.querySelectorAll('*')].map((el) => {
+    const s = getComputedStyle(el)
+    return { cls: el.getAttribute('class') ?? '', look: [s.opacity, s.transform, s.color, s.backgroundColor, s.visibility].join(' ') }
+  })
+}
+
+// Counts the CSS transitions that start on the slide on screen from now on.
+function countTransitions(page) {
+  window.transitionsRun = 0
+  page.addEventListener('transitionrun', () => { window.transitionsRun++ })
+}
+
 for (const theme of THEMES) {
+  test(`under ${theme}, the stepped figure reaches the same state at each click, forward, back or opened there`, async () => {
+    const { slides } = await loadSlides(dirs[theme])
+    const stepped = slides.find((slide) => slide.source?.raw?.includes('<StepFigure'))
+    assert.ok(stepped, 'the sample has a stepped figure')
+    const n = stepped.index + 1
+    const view = browsers[theme]
+    await view.show(n, 0)
+    const total = await view.page.evaluate(() => window.__slidev__.nav.clicksTotal)
+    assert.ok(total >= 2, 'the stepped figure has steps to click through')
+
+    const forward = [await view.slide().evaluate(look)]
+    for (let click = 1; click <= total; click++) {
+      await view.slide().evaluate(countTransitions)
+      await view.page.keyboard.press('ArrowRight')
+      await view.settled(n, click)
+      assert.ok(await view.page.evaluate(() => window.transitionsRun) > 0, `click ${click}: the state changes by a transition`)
+      forward[click] = await view.slide().evaluate(look)
+      const changed = forward[click].filter((el, i) => el.cls !== forward[click - 1][i]?.cls)
+      assert.ok(changed.length > 0, `click ${click}: a class changes`)
+    }
+    for (let click = total - 1; click >= 0; click--) {
+      await view.page.keyboard.press('ArrowLeft')
+      await view.settled(n, click)
+      assert.deepEqual(await view.slide().evaluate(look), forward[click], `click ${click}, coming back`)
+    }
+    for (let click = 0; click <= total; click++) {
+      await view.show(n, click)
+      assert.deepEqual(await view.slide().evaluate(look), forward[click], `click ${click}, opened there`)
+    }
+  })
+
   test(`under ${theme}, a slide whose image is missing says so`, async () => {
     const { missing } = await imagesOf(dirs[theme])
     assert.ok(missing.length > 0, 'the sample has a slide whose image is missing')

@@ -8,10 +8,12 @@
 export async function settle({ slide, click, timeout }) {
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
   const deadline = Date.now() + timeout
+  // A slide whose component is still loading shows Slidev's spinner in its place.
   const ready = () => {
     const nav = window.__slidev__?.nav
+    const page = document.querySelector(`.slidev-page-${slide}.slidev-page-active`)
     return nav && nav.currentSlideNo === slide && nav.clicks === Math.min(click, nav.clicksTotal)
-      && document.querySelector(`.slidev-page-${slide}.slidev-page-active`)
+      && page && !page.querySelector('.slidev-slide-loading')
   }
   while (!ready()) {
     if (Date.now() > deadline) return { ok: false, reason: `slide ${slide} did not open at click ${click}` }

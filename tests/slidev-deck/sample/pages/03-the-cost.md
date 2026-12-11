@@ -59,6 +59,26 @@ Read the last row aloud: ten probes. That is why tables grow early. 45 seconds.
 -->
 
 ---
+clicks: 3
+---
+
+# A collision sends the key on to the next free slot
+
+<StepFigure :step="$clicks" :stages="['grace hashes to 3', '3 holds ada', '4 holds alan', '5 is free: grace']" />
+
+<!--
+Walk grace along the table, one slot per click.
+
+[click] Slot 3 is taken.
+
+[click] So is slot 4.
+
+[click] Slot 5 is free: that is where grace lives now, and where the next lookup will walk to.
+
+40 seconds.
+-->
+
+---
 
 # Each probe steps to the next slot until it finds the key or a gap
 
