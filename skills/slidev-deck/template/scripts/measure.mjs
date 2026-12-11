@@ -4,11 +4,13 @@
 // below the font floor. Run it from the Presentation's folder:
 //
 //   node scripts/measure.mjs [--driver agent-browser|playwright] [--url <dev server>]
-//                            [--shots <folder>] [--json]
+//                            [--shots <folder>] [--reduced-motion] [--json]
 //
 // With no --url it starts Slidev's dev server itself and stops it at the end.
 // --driver defaults to agent-browser when it is installed, Playwright otherwise.
 // --shots saves one screenshot of each slide's final state; without it, none is taken.
+// --reduced-motion opens the slides as a viewer who asks for reduced motion sees
+// them; the report's `reducedMotion` says whether the page saw the request.
 // Floors and thresholds come from `measure:` in the headmatter of slides.md.
 // Exit code: 0 when clean, 1 when something is found, 2 when it could not measure.
 
@@ -51,9 +53,9 @@ try {
   process.exitCode = 2
 }
 
-async function measureAll({ driver: driverName, url, shots }) {
+async function measureAll({ driver: driverName, url, shots, reducedMotion }) {
   const base = (url ?? await startDevServer()).replace(/\/$/, '')
-  const driver = await openDriver(driverName ?? await defaultDriver())
+  const driver = await openDriver(driverName ?? await defaultDriver(), { reducedMotion })
   cleanup.push(() => driver.close())
 
   await driver.open(`${base}/`)
@@ -83,7 +85,7 @@ async function measureAll({ driver: driverName, url, shots }) {
       screenshots.push(path)
     }
   }
-  return { driver: driver.name, url: base, config, slides: deck.total, states, findings, screenshots }
+  return { driver: driver.name, url: base, reducedMotion: deck.reducedMotion, config, slides: deck.total, states, findings, screenshots }
 }
 
 // One slide at one click, opened fresh so no state leaks from the previous one.
@@ -126,7 +128,8 @@ function pageScript(fn, arg) {
 
 // --- Drivers ----------------------------------------------------------------
 // Each opens pages at the canvas size with device pixel ratio 2, light colour
-// scheme and scrollbars hidden, so both measure the same page.
+// scheme and scrollbars hidden, so both measure the same page; with
+// `reducedMotion`, both also ask for reduced motion.
 
 async function defaultDriver() {
   return await hasAgentBrowser() ? 'agent-browser' : 'playwright'
@@ -136,13 +139,13 @@ async function hasAgentBrowser() {
   return promisify(execFile)('agent-browser', ['--version']).then(() => true, () => false)
 }
 
-async function openDriver(name) {
-  if (name === 'agent-browser') return agentBrowser()
-  if (name === 'playwright') return playwright()
+async function openDriver(name, options) {
+  if (name === 'agent-browser') return agentBrowser(options)
+  if (name === 'playwright') return playwright(options)
   throw new Error(`unknown driver "${name}"; use agent-browser or playwright`)
 }
 
-async function agentBrowser() {
+async function agentBrowser({ reducedMotion }) {
   if (!await hasAgentBrowser()) throw new Error('agent-browser is not installed; use --driver playwright')
   const session = `slidev-measure-${process.pid}`
   // Playwright launches Chromium without its sandbox by default; agent-browser
@@ -164,6 +167,8 @@ async function agentBrowser() {
       if (!launched) {
         await run(['--color-scheme', 'light', 'open', url])
         await run(['set', 'viewport', String(size.width), String(size.height), '2'])
+        // `set media` sets the colour scheme and reduced motion together.
+        await run(['set', 'media', 'light', ...(reducedMotion ? ['reduced-motion'] : [])])
         launched = true
       } else {
         await run(['open', url])
@@ -187,7 +192,7 @@ async function agentBrowser() {
   }
 }
 
-async function playwright() {
+async function playwright({ reducedMotion }) {
   let chromium
   try {
     ({ chromium } = createRequire(join(root, 'package.json'))('playwright-chromium'))
@@ -195,7 +200,10 @@ async function playwright() {
     throw new Error('playwright-chromium is not installed in this Presentation; install it as a dev dependency (Slidev needs it to export too)')
   }
   const browser = await chromium.launch()
-  let context = await browser.newContext({ viewport: { width: 980, height: 552 }, deviceScaleFactor: 2, colorScheme: 'light' })
+  const context = await browser.newContext({
+    viewport: { width: 980, height: 552 }, deviceScaleFactor: 2, colorScheme: 'light',
+    reducedMotion: reducedMotion ? 'reduce' : 'no-preference',
+  })
   const page = await context.newPage()
   return {
     name: 'playwright',
@@ -264,6 +272,7 @@ function parseArgs(args) {
     else if (arg === '--driver') parsed.driver = args[++i]
     else if (arg === '--url') parsed.url = args[++i]
     else if (arg === '--shots') parsed.shots = args[++i]
+    else if (arg === '--reduced-motion') parsed.reducedMotion = true
     else {
       console.error(`measure: unknown option ${arg}`)
       process.exit(2)
@@ -277,7 +286,7 @@ function print(report, { json }) {
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`)
     return
   }
-  console.log(`Measured ${report.slides} slides, ${report.states.length} states, with ${report.driver}.`)
+  console.log(`Measured ${report.slides} slides, ${report.states.length} states, with ${report.driver}${report.reducedMotion ? ', reduced motion requested' : ''}.`)
   for (const { slide, click, check, items } of report.findings) {
     console.log(`slide ${slide}, click ${click}: ${check}`)
     for (const { text, detail } of items) console.log(`  "${text}": ${detail}`)
