@@ -47,6 +47,19 @@ test('the sample measures clean at every slide and click with agent-browser', as
 // Each slide of the defective content declares its defect in its frontmatter
 // (`defect:` names the check, `defectClick:` the click it appears at, 0 when
 // unset). The script must report exactly those, one finding each.
+// What a naive measurement reports although the slide is fine. The sample
+// holds each one, so measuring it clean proves none is reported.
+test('the known false positives are in the sample and are not reported', async () => {
+  const pages = await listFiles(join(sampleDir, 'pages'))
+  const content = (await Promise.all(pages.map((page) => readFile(join(sampleDir, 'pages', page), 'utf8')))).join('\n')
+  assert.match(content, /\$\$[^$]+\$\$/, 'rendered math, which keeps a hidden copy for screen readers')
+  assert.match(content, /\.slidev-vclick-hidden\s*\{\s*transform:/, 'a step translated out of its clipping box while hidden')
+  assert.match(content, /```\w+ \{\d[^}]*\|/, 'code whose lines are dimmed outside the highlighted range')
+
+  const { report } = await measured('sample', 'agent-browser')
+  assert.deepEqual(report.findings, [])
+})
+
 test('each deliberate defect is flagged once, and nothing else is', async () => {
   const dir = presentations.defects
   const { slides } = await loadSlides(dir)
