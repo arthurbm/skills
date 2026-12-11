@@ -7,7 +7,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 
-import { assemble, defectsDir, install, loadSlides, measure, removeDir, sampleDir, templateDir } from './support.mjs'
+import { assemble, defectsDir, install, listFiles, loadSlides, measure, removeDir, sampleDir, templateDir } from './support.mjs'
 
 const presentations = {}
 
@@ -26,10 +26,12 @@ before(async () => {
 after(() => Promise.all(Object.values(presentations).map(removeDir)))
 
 // Each Presentation is measured once per driver; later tests reuse the run.
+// The sample's Playwright run also asks for screenshots, into `shots/`.
 const runs = new Map()
 function measured(name, driver) {
   const key = `${name}:${driver}`
-  if (!runs.has(key)) runs.set(key, measure(presentations[name], ['--driver', driver]))
+  const shots = key === 'sample:playwright' ? ['--shots', 'shots'] : []
+  if (!runs.has(key)) runs.set(key, measure(presentations[name], ['--driver', driver, ...shots]))
   return runs.get(key)
 }
 
@@ -74,4 +76,21 @@ test('a Presentation sets its own floor and thresholds, and the rest keep their 
   assert.deepEqual(report.config, { floor: 14, labelFloor: 18, contrast: 4.5, contrastLarge: 1.5, footer: '.slide-footer' })
   const checks = report.findings.map((finding) => finding.check)
   assert.deepEqual(checks, ['overflow', 'overflow', 'cut-code', 'footer-collision'])
+})
+
+test('screenshots are taken only when asked for: one of each slide at its final click', async () => {
+  const measurementOnly = await measured('sample', 'agent-browser')
+  assert.deepEqual(measurementOnly.report.screenshots, [])
+
+  const withShots = await measured('sample', 'playwright')
+  const shots = (await listFiles(join(presentations.sample, 'shots'))).filter((path) => path.endsWith('.png'))
+  assert.equal(shots.length, withShots.report.slides)
+  for (const shot of shots) {
+    const png = await readFile(join(presentations.sample, 'shots', shot))
+    assert.equal(png.toString('latin1', 1, 4), 'PNG', `${shot} is a PNG`)
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1960, 1104], `${shot} is the canvas at twice its size`)
+  }
+
+  const elsewhere = (await listFiles(presentations.sample)).filter((path) => path.endsWith('.png') && !/^(node_modules|shots)\//.test(path))
+  assert.deepEqual(elsewhere, [], 'no screenshot lands anywhere else in the Presentation')
 })

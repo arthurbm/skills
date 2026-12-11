@@ -61,7 +61,8 @@ async function measureAll({ driver: driverName, url, shots }) {
   await driver.evaluate(isolate)
   const deck = await driver.evaluate(describe)
   const config = { ...DEFAULTS, ...deck.measure }
-  await driver.viewport(deck.canvasWidth, Math.round(deck.canvasWidth / deck.aspectRatio))
+  // Slidev rounds the canvas height up; a viewport of the same size shows it at scale 1.
+  await driver.viewport(deck.canvasWidth, Math.ceil(deck.canvasWidth / deck.aspectRatio))
   const at = (slide, click) => deck.routerMode === 'hash' ? `${base}/#/${slide}?clicks=${click}` : `${base}/${slide}?clicks=${click}`
 
   if (shots) await mkdir(resolve(shots), { recursive: true })
