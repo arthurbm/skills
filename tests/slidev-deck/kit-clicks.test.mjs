@@ -153,3 +153,29 @@ for (const theme of THEMES) {
     }
   })
 }
+
+for (const theme of THEMES) {
+  test(`under ${theme}, Swap shows its items one per click in one place, at the same outer size at every click`, async () => {
+    const view = browsers[theme]
+    for (const slide of await slidesWith(dirs[theme], 'Swap')) {
+      const n = slide.index + 1
+      const items = arrayProp(slide.source.raw, 'items')
+      assert.ok(items?.length >= 2, `slide ${n} gives Swap items to swap`)
+      const readings = await atEveryClick(view, n, () => view.slide().evaluate((page) => {
+        const swap = page.querySelector('[aria-label="Swap"]')
+        if (!swap) return null
+        const box = swap.getBoundingClientRect()
+        const shown = [...swap.children]
+          .filter((item) => item.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+          .map((item) => item.innerText.replace(/\s+/g, ' ').trim())
+        return { shown, box: [box.left, box.top, box.width, box.height].map((n) => Math.round(n * 2) / 2) }
+      }))
+      for (const [click, reading] of readings.entries()) {
+        assert.equal(reading.shown.length, 1, `slide ${n}, click ${click}: one item is on screen, not ${reading.shown.length}`)
+        assert.deepEqual(reading.box, readings[0].box, `slide ${n}, click ${click}: Swap keeps its place and its outer size`)
+      }
+      const order = readings.map((reading) => reading.shown[0]).filter((text, i, all) => text !== all[i - 1])
+      assert.deepEqual(order, items, `slide ${n}: the items come one per click, in order`)
+    }
+  })
+}
