@@ -84,7 +84,8 @@ export async function assemble(template, contentDir) {
 // Presentation is (`components/`, `layouts/`), so a piece is copied to the
 // same path. A component is used as a tag (`<Outline`), a layout by name
 // (`layout: takeaways`). A piece that imports a package names it in its
-// header comment, `Needs: <package>@<range>`.
+// header comment, `Needs: <package>@<range>`; a piece that moves says what
+// its motion shows on a `Motion:` line there.
 export const kitDir = join(skillDir, 'kit')
 
 export async function listKit(kit = kitDir) {
@@ -94,11 +95,12 @@ export async function listKit(kit = kitDir) {
     const source = await readFile(join(kit, path), 'utf8')
     const header = /<!--([\s\S]*?)-->/.exec(source)?.[1] ?? ''
     const needs = [...header.matchAll(/^\s*Needs:\s*(.+)$/gm)].flatMap(([, list]) => list.split(/[\s,]+/).filter(Boolean))
+    const motion = /^\s*Motion:\s*(.+)$/m.exec(header)?.[1].trim()
     const kind = path.startsWith('layouts/') ? 'layout' : 'component'
     const usedIn = (text) => kind === 'layout'
       ? new RegExp(`^layout:\\s*${name}\\s*$`, 'm').test(text)
       : new RegExp(`<${name}[\\s/>]`).test(text)
-    return { name, path, kind, needs, source, usedIn }
+    return { name, path, kind, needs, motion, source, usedIn }
   }))
 }
 
