@@ -11,6 +11,8 @@ layout: cover
 
 A sample Presentation for the slidev-deck template
 
+<Backdrop />
+
 <!--
 Sample cover. 30 seconds.
 -->
