@@ -5,17 +5,18 @@ import { access, readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { after, before, test } from 'node:test'
 
-import { installAllSkills, listFiles, presetsDir, removeDir, repoRoot, sh, tempDir, templateDir } from './support.mjs'
+import { assemble, install, installAllSkills, kitDir, listFiles, listKit, measure, presetsDir, removeDir, repoRoot, sampleDir, sh, tempDir, templateDir } from './support.mjs'
 
 let project
 let report
+let presentation
 
 before(async () => {
   project = await tempDir('install')
   report = await installAllSkills(project)
 })
 
-after(() => removeDir(project))
+after(() => Promise.all([project, presentation].filter(Boolean).map(removeDir)))
 
 test('installing from the local repository brings this repository\'s skills and no vendored ones', () => {
   const names = report.map((skill) => skill.name).sort()
@@ -47,6 +48,36 @@ test('the Presets arrive whole in the installed copy', async () => {
     const [original, received] = await Promise.all([readFile(join(presetsDir, path)), readFile(join(copy, path))])
     assert.ok(original.equals(received), `${path} differs in the installed copy`)
   }
+})
+
+test('the Kit arrives whole in the installed copy', async () => {
+  const installed = report.find((skill) => skill.name === 'slidev-deck')
+  const source = await listFiles(kitDir)
+  assert.ok((await listKit()).length > 0, 'the skill has Kit pieces to carry')
+  const copy = join(installed.path, 'kit')
+  assert.deepEqual(await listFiles(copy), source)
+  for (const path of source) {
+    const [original, received] = await Promise.all([readFile(join(kitDir, path)), readFile(join(copy, path))])
+    assert.ok(original.equals(received), `${path} differs in the installed copy`)
+  }
+})
+
+// The sample, assembled from the installed copy's template with the pieces it
+// uses copied from the installed copy's Kit, and installed by pnpm's strict
+// layout: it builds (so every package a piece imports resolves) and measures
+// clean.
+test('a Presentation assembled from the installed copy, Kit pieces included, builds and measures clean', async () => {
+  const installed = report.find((skill) => skill.name === 'slidev-deck')
+  presentation = await assemble(join(installed.path, 'template'), sampleDir)
+  const pieces = await listKit(join(installed.path, 'kit'))
+  const files = await listFiles(presentation)
+  assert.ok(pieces.length > 0 && pieces.every((piece) => files.includes(piece.path)), 'every Kit piece is copied in from the installed copy')
+  await install(presentation)
+  await sh('pnpm', ['run', 'build'], presentation)
+  await access(join(presentation, 'dist/index.html'))
+  const { code, report: measured } = await measure(presentation)
+  assert.deepEqual(measured.findings, [])
+  assert.equal(code, 0)
 })
 
 test('the repository\'s README has a row for every skill it offers', async () => {

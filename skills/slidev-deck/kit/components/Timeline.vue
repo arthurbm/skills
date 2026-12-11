@@ -25,7 +25,7 @@ defineProps({
 </script>
 
 <template>
-  <ol class="timeline" :aria-label="label" :style="{ '--timeline-count': events.length }">
+  <ol class="timeline" :aria-label="label" :style="{ gridTemplateColumns: `repeat(${events.length}, minmax(0, 1fr))` }">
     <li v-for="(event, i) in events" :key="i" class="timeline__event">
       <span class="timeline__when">{{ event.when }}</span>
       <span class="timeline__what">{{ event.what }}</span>
@@ -38,7 +38,6 @@ defineProps({
   --timeline-dot: 14px;
   position: relative;
   display: grid;
-  grid-template-columns: repeat(var(--timeline-count), minmax(0, 1fr));
   gap: var(--timeline-gap, 32px);
   margin: 1em 0 0;
   padding: 0;

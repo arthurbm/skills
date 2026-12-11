@@ -22,6 +22,10 @@ The Presets import fonts from [Fontsource](https://fontsource.org) packages, ins
 - **Drafting board**: IBM Plex Sans, IBM Plex Sans Condensed and IBM Plex Mono, by IBM.
 - **Whiteboard**: Atkinson Hyperlegible Next and Atkinson Hyperlegible Mono, by the Braille Institute of America.
 
+## Packages the Kit installs
+
+- **`uqr`**, by Anthony Fu, in [`unjs/uqr`](https://github.com/unjs/uqr), MIT License. `QrLink` imports it to compute its QR code, and the Presentation installs it when it takes that piece ([KIT.md](KIT.md#qrlink)); no code of it is copied into this repository.
+
 ## Pointed to, not copied
 
 - **Slidev's own reference**, the skill bundled with `@slidev/cli` at `node_modules/@slidev/cli/skills/slidev/` ([`slidevjs/slidev`](https://github.com/slidevjs/slidev), MIT License). The skill sends the agent there for Slidev's syntax, commands and flags, so they match the installed version. The rewrite in the template's `vercel.json` follows Slidev's hosting guide.

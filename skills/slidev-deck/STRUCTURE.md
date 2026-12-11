@@ -1,6 +1,6 @@
 # Layouts and structure components
 
-What the template gives every Presentation for the shape of its slides: four layouts in `layouts/`, the footer, and three components in `components/`. Each one works under any theme, by the contract at the end of this file, so a Presentation that keeps another theme can copy them in too.
+What the template gives every Presentation for the shape of its slides: four layouts in `layouts/`, the footer, and three components in `components/`. Each one works under any theme, by the contract at the end of this file, so a Presentation that keeps another theme can copy them in too. Pieces for shapes that only some Presentations have (an agenda, a comparison, a closing slide) are in the Kit, copied in when a slide needs one ([KIT.md](KIT.md)).
 
 ## Layouts
 
@@ -24,7 +24,7 @@ A slide takes a layout with `layout:` in its frontmatter. A slide with none is a
 
 ## Working in any theme
 
-Every component and layout the skill ships, and every one written for a Presentation that may change its look, holds to this contract. It is what lets a Presentation keep another theme and still use them.
+Every component and layout the skill ships, the Kit's included, and every one written for a Presentation that may change its look, holds to this contract. It is what lets a Presentation keep another theme and still use them.
 
 - **Its own style, scoped.** It carries a `<style scoped>` block and uses none of the template's classes. Text written on the slide and passed into a layout is styled with `:slotted()`.
 - **Colour and font from the theme.** Text takes `currentColor` and the inherited font. The one colour every theme defines is Slidev's `--slidev-theme-primary`, used for marks, rules and bars, not for small text: under some themes it is too light to read.

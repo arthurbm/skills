@@ -4,10 +4,10 @@
 
 import assert from 'node:assert/strict'
 import { access, readdir, readFile, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { after, before, test } from 'node:test'
 
-import { THEMES, assemble, install, listFiles, loadSlides, measure, openSlides, readPreset, removeDir, sampleDir, sh, templateDir, useTheme } from './support.mjs'
+import { THEMES, assemble, install, kitDir, listFiles, listKit, loadSlides, measure, openSlides, readPreset, removeDir, sampleDir, sh, skillDir, templateDir, useTheme } from './support.mjs'
 
 // A section renamed in each copy, so the trail can only show it by reading the
 // Presentation it sits in.
@@ -63,21 +63,25 @@ test('the template ships the four layouts and the sample uses each', async () =>
   for (const layout of LAYOUTS) assert.ok(used.has(layout), `the sample uses the ${layout} layout`)
 })
 
-// The components and layouts the template ships, and the footer, read as the
-// contract in docs/adr/0001 states it: each carries its own style and uses no
+// The components and layouts the template ships, the footer, and every piece
+// of the Kit, read as the contract in docs/adr/0001 states it: each carries its own style and uses no
 // class or token that only the template defines. A variable it reads is
 // Slidev's own (present under every theme), its own (declared in its file),
 // or optional (given a fallback), and never one of the Preset's tokens.
 test('no component or layout depends on a class or token only the template defines', async () => {
-  const files = ['slide-bottom.vue', ...(await listFiles(templateDir)).filter((path) => /^(components|layouts)\/[^/]+\.vue$/.test(path))]
-  assert.ok(files.length >= 7, 'the footer, the components and the layouts are read')
+  const files = [
+    ...['slide-bottom.vue', ...(await listFiles(templateDir)).filter((path) => /^(components|layouts)\/[^/]+\.vue$/.test(path))].map((path) => join(templateDir, path)),
+    ...(await listKit()).map((piece) => join(kitDir, piece.path)),
+  ]
+  assert.ok(files.length >= 8, 'the footer, the components, the layouts and the Kit are read')
   const stylesheets = await Promise.all((await listFiles(join(templateDir, 'styles'))).map((path) => readFile(join(templateDir, 'styles', path), 'utf8')))
   const styles = stylesheets.join('\n').replace(/\/\*[\s\S]*?\*\//g, '')
   const templateClasses = new Set([...styles.matchAll(/\.(-?[a-z_][\w-]*)/gi)].map(([, name]) => name).filter((name) => !name.startsWith('slidev-')))
   const presetTokens = new Set(Object.keys((await readPreset('bare')).tokens))
 
-  for (const file of files) {
-    const source = await readFile(join(templateDir, file), 'utf8')
+  for (const path of files) {
+    const file = relative(skillDir, path)
+    const source = await readFile(path, 'utf8')
     const code = source.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '')
     assert.match(code, /<style scoped>/, `${file} carries its own scoped style`)
     const own = new Set([...code.matchAll(/(--[\w-]+)\s*:/g)].map(([, name]) => name))
