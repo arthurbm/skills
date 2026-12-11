@@ -56,6 +56,8 @@ The key computes its own address. 90 seconds.
 </svg>
 
 <style>
+/* Each token has a fallback, so the figure keeps its strokes under a theme
+   that does not define the template's tokens. */
 .slots {
   display: block;
   margin-top: 8px;
@@ -63,49 +65,50 @@ The key computes its own address. 90 seconds.
 }
 .slots .stroke {
   fill: none;
-  stroke: var(--color-text);
-  stroke-width: var(--figure-stroke-width);
+  stroke: var(--color-text, currentColor);
+  stroke-width: var(--figure-stroke-width, 2px);
   stroke-linecap: round;
   stroke-linejoin: round;
-  filter: var(--figure-stroke-filter);
+  filter: var(--figure-stroke-filter, none);
 }
 .slots .stroke.thin {
-  stroke: var(--color-text-muted);
-  stroke-width: calc(var(--figure-stroke-width) / 2);
+  stroke: var(--color-text-muted, currentColor);
+  stroke-width: calc(var(--figure-stroke-width, 2px) / 2);
 }
 .slots .stroke.accent {
-  stroke: var(--color-accent);
+  stroke: var(--color-accent, var(--slidev-theme-primary));
 }
 .slots .head {
   fill: none;
-  stroke: var(--color-text);
+  stroke: var(--color-text, currentColor);
   stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .slots .head.accent {
-  stroke: var(--color-accent);
+  stroke: var(--color-accent, var(--slidev-theme-primary));
 }
 .slots text {
   fill: currentColor;
-  color: var(--color-text);
+  color: var(--color-text, currentColor);
 }
 .slots .key {
   font-size: 24px;
 }
 .slots .code {
-  font-family: var(--font-code);
+  font-family: var(--font-code, monospace);
   font-size: 20px;
 }
 .slots .slot {
   font-size: 20px;
 }
-.slots .accent {
-  color: var(--color-accent);
+.slots text.accent {
+  color: var(--color-accent, currentColor);
+  font-weight: 600;
 }
 .slots .index text {
   font-size: 18px;
-  color: var(--color-text-muted);
+  color: var(--color-text-muted, currentColor);
 }
 </style>
 
