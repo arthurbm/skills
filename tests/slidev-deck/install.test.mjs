@@ -5,7 +5,7 @@ import { access, readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { after, before, test } from 'node:test'
 
-import { installAllSkills, listFiles, removeDir, tempDir, templateDir } from './support.mjs'
+import { installAllSkills, listFiles, removeDir, repoRoot, sh, tempDir, templateDir } from './support.mjs'
 
 let project
 let report
@@ -37,6 +37,12 @@ test('the template arrives whole in the installed copy, dotfiles and nested fold
   }
 })
 
+test('the repository\'s README has a row for every skill it offers', async () => {
+  const readme = await readFile(join(repoRoot, 'README.md'), 'utf8')
+  const rows = [...readme.matchAll(/^\| \[`([\w-]+)`\]\(skills\/\1\/SKILL\.md\) \| .+ \|$/gm)].map(([, name]) => name)
+  assert.deepEqual(rows.toSorted(), report.map((skill) => skill.name).toSorted())
+})
+
 test('every link in the installed skill\'s Markdown leads somewhere', async () => {
   const installed = report.find((skill) => skill.name === 'slidev-deck').path
   const pages = (await listFiles(installed)).filter((path) => path.endsWith('.md') && !path.startsWith('template/'))
@@ -49,6 +55,38 @@ test('every link in the installed skill\'s Markdown leads somewhere', async () =
       if (path) await access(join(installed, dirname(page), path)).catch(() => assert.fail(`${page} links to missing ${target}`))
       else assert.ok(anchors.includes(anchor), `${page} links to missing heading #${anchor}`)
     }
+  }
+})
+
+// The skill sends the agent to references that ship inside packages (Slidev's
+// own skill, the addon's skill) instead of copying them. Each such path must
+// exist in the package as published, at the version the template asks for.
+test('every path the skill names inside an installed package exists in that package', async () => {
+  const installed = report.find((skill) => skill.name === 'slidev-deck').path
+  const { dependencies, devDependencies } = JSON.parse(await readFile(join(templateDir, 'package.json'), 'utf8'))
+  const ranges = { ...dependencies, ...devDependencies }
+  const pages = (await listFiles(installed)).filter((path) => path.endsWith('.md') && !path.startsWith('template/'))
+
+  const named = new Map()
+  for (const page of pages) {
+    const text = await readFile(join(installed, page), 'utf8')
+    for (const [, pkg, path] of text.matchAll(/node_modules\/((?:@[\w.-]+\/)?[\w.-]+)\/([^\s`)]*)/g)) {
+      named.set(`${pkg}/${path}`, { pkg, path, page })
+    }
+  }
+  assert.ok([...named.values()].some(({ pkg }) => pkg === '@slidev/cli'), 'the skill points to Slidev\'s bundled reference')
+
+  const published = new Map()
+  for (const { pkg, path, page } of named.values()) {
+    if (!published.has(pkg)) {
+      const spec = `${pkg}@${ranges[pkg] ?? 'latest'}`
+      const { stdout } = await sh('npm', ['pack', spec, '--dry-run', '--json'], project)
+      const packed = JSON.parse(stdout) // an array before npm 12, an object keyed by name since
+      published.set(pkg, Object.values(packed).at(-1).files.map((file) => file.path))
+    }
+    const files = published.get(pkg)
+    assert.ok(files.some((file) => file === path || file.startsWith(path.endsWith('/') ? path : `${path}/`)),
+      `${page} names node_modules/${pkg}/${path}, which ${pkg} does not ship`)
   }
 })
 

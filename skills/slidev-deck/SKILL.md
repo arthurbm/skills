@@ -24,6 +24,8 @@ These words name the things this skill makes. Use each one the same way every ti
 
 Slidev's own syntax lives in the reference that ships with the installed Slidev, `node_modules/@slidev/cli/skills/slidev/`, which matches the version in use; the public docs at sli.dev are the fallback.
 
+An installed animation, writing or design skill is loaded for its part of the work: motion, the words on the slides and in the notes, the Visual direction. Where it goes further than this skill, it governs.
+
 ## Modes of work
 
 One agent builds the Presentation, section by section: that is the default. Several agents building sections at the same time is the parallel mode, and it runs only when the presenter asks for it ([PARALLEL.md](PARALLEL.md)). When the outline is large you may mention once that it exists; the choice to use it stays with the presenter.
@@ -38,7 +40,9 @@ Phases whose reference is marked _not written yet_ have none in this version of 
 4. **Scaffold.** Start a new Presentation from the template, as in [Scaffolding](#scaffolding). _Done when_ the scaffolded Presentation builds.
 5. **Slides.** Write section by section, one section file at a time, to the house rules. _Done when_ every slide of the outline exists with its speaker notes. Reference: [HOUSE-RULES.md](HOUSE-RULES.md).
 6. **Measurement** (mandatory). Measure every slide at every click before calling anything done; a build that passes proves only that it builds. _Done when_ the measurement is clean and the final state of each slide has been looked at. Reference: _not written yet_.
-7. **Delivery and the day.** Export, publish and prepare the day it is presented. Reference: _not written yet_.
+7. **Delivery and the day.** Export, publish and prepare the day it is presented; offer a fact check and a rehearsal guide, and run each only on a yes. _Done when_ the backup PDF matches the last change and the presenter knows how the slides will be controlled. Reference: [DELIVERY.md](DELIVERY.md).
+
+Two references serve every phase that writes slides: [MOTION.md](MOTION.md) before anything on a slide moves, and for figures and diagrams; [TRAPS.md](TRAPS.md) before writing slides or styles, and whenever Slidev does something unexpected.
 
 ## Scaffolding
 
@@ -57,4 +61,5 @@ What the template fixes, and why:
 - **Tokens named by role** in `styles/tokens.css`. Colour and font are named only there, so changing the look is a one-file edit and each colour keeps one role.
 - **The footer** (`slide-bottom.vue`) shows the slide's section, its `source:` when the frontmatter gives one, and the slide number; it hides on the cover and on any slide with `footer: false`. A reference goes in `source:`, which leaves the title free to state the slide's point.
 - **`twoslash: false`.** Type-checked code samples break the build with some TypeScript versions and are rarely worth the risk on a slide.
+- **Delivery.** The `build` script leaves the speaker notes out, `export` writes the backup PDF to `exports/`, and `vercel.json` with `.vercelignore` is a worked hosting example; [DELIVERY.md](DELIVERY.md) says why, and what to change for another host.
 - **`canvasWidth: 980`.** Font sizes in this skill are measured on this canvas; changing it changes every floor.
