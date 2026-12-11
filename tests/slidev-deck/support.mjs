@@ -63,8 +63,10 @@ export async function listFiles(dir) {
 }
 
 // Builds a Presentation in a temporary folder the way the skill tells an
-// agent to: copy the template, then write the content. Each top-level entry
-// of `contentDir` replaces the template's entry of the same name.
+// agent to: copy the template, then write the content, then copy in each Kit
+// piece the slides use (from the `kit/` folder beside `template`, so an
+// installed copy brings its own). Each top-level entry of `contentDir`
+// replaces the template's entry of the same name.
 export async function assemble(template, contentDir) {
   const dir = await tempDir('presentation')
   await cp(template, dir, { recursive: true })
@@ -74,7 +76,57 @@ export async function assemble(template, contentDir) {
       await cp(join(contentDir, name), join(dir, name), { recursive: true })
     }
   }
+  await copyKit(dir, join(template, '../kit'))
   return dir
+}
+
+// The Kit: optional pieces kept in the skill's `kit/` folder, laid out as a
+// Presentation is (`components/`, `layouts/`), so a piece is copied to the
+// same path. A component is used as a tag (`<Outline`), a layout by name
+// (`layout: takeaways`). A piece that imports a package names it in its
+// header comment, `Needs: <package>@<range>`.
+export const kitDir = join(skillDir, 'kit')
+
+export async function listKit(kit = kitDir) {
+  const files = (await listFiles(kit).catch(() => [])).filter((path) => /^(components|layouts)\/[^/]+\.vue$/.test(path))
+  return Promise.all(files.map(async (path) => {
+    const name = path.split('/').at(-1).slice(0, -4)
+    const source = await readFile(join(kit, path), 'utf8')
+    const header = /<!--([\s\S]*?)-->/.exec(source)?.[1] ?? ''
+    const needs = [...header.matchAll(/^\s*Needs:\s*(.+)$/gm)].flatMap(([, list]) => list.split(/[\s,]+/).filter(Boolean))
+    const kind = path.startsWith('layouts/') ? 'layout' : 'component'
+    const usedIn = (text) => kind === 'layout'
+      ? new RegExp(`^layout:\\s*${name}\\s*$`, 'm').test(text)
+      : new RegExp(`<${name}[\\s/>]`).test(text)
+    return { name, path, kind, needs, source, usedIn }
+  }))
+}
+
+// The text of every slide file of a Presentation: the entry and its sections.
+export async function slideText(dir) {
+  const pages = await listFiles(join(dir, 'pages')).catch(() => [])
+  const files = ['slides.md', ...pages.filter((path) => path.endsWith('.md')).map((path) => join('pages', path))]
+  return (await Promise.all(files.map((path) => readFile(join(dir, path), 'utf8')))).join('\n')
+}
+
+// Copies into the Presentation in `dir` each Kit piece its slides use, as the
+// Kit reference tells an agent to, and adds the packages the piece needs to
+// its dependencies (what `pnpm add` writes; `install()` then fetches them).
+export async function copyKit(dir, kit = kitDir) {
+  const text = await slideText(dir)
+  const used = (await listKit(kit)).filter((piece) => piece.usedIn(text))
+  for (const piece of used) await cp(join(kit, piece.path), join(dir, piece.path))
+  const needs = used.flatMap((piece) => piece.needs)
+  if (needs.length) {
+    const file = join(dir, 'package.json')
+    const pkg = JSON.parse(await readFile(file, 'utf8'))
+    for (const spec of needs) {
+      const at = spec.lastIndexOf('@')
+      pkg.dependencies[spec.slice(0, at)] = spec.slice(at + 1)
+    }
+    await writeFile(file, `${JSON.stringify(pkg, null, 2)}\n`)
+  }
+  return used
 }
 
 export async function install(dir) {

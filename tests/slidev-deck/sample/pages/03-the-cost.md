@@ -9,6 +9,41 @@ Last section. 10 seconds.
 -->
 
 ---
+
+# A hash table buys its flat lookup with order and spare room
+
+<Compare
+  :options="['List', 'Sorted list', 'Hash table']"
+  :rows="[
+    ['Finding one name in a million', 'up to a million', 'about 20', 'about 2'],
+    ['Names kept in order', 'no', 'yes', 'no'],
+    ['Empty slots it keeps', 'none', 'none', 'half or more'],
+  ]"
+  mark="Hash table"
+/>
+
+<!--
+Read across the last column: fast, unordered, half empty. 45 seconds.
+-->
+
+---
+source: Knuth, The Art of Computer Programming, vol. 3, §6.4
+---
+
+# Hashing was in use for ten years before anyone worked out its cost
+
+<Timeline :events="[
+  { when: '1953', what: 'Luhn chains the keys that share a slot' },
+  { when: '1954', what: 'Amdahl and colleagues probe on to the next free slot' },
+  { when: '1956', what: 'Dumey describes the idea in print' },
+  { when: '1963', what: 'Knuth works out what probing costs' },
+]" />
+
+<!--
+Ten years of use before the analysis: that analysis is the next slide. 40 seconds.
+-->
+
+---
 source: Cormen et al., Introduction to Algorithms, 3rd ed., §11.4
 ---
 
