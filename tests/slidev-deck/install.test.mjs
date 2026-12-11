@@ -22,3 +22,17 @@ test('installing from the local repository brings this repository\'s skills and 
   assert.deepEqual(names, ['slidev-deck', 'study-notebook'])
   for (const skill of report) assert.equal(skill.status, 'installed', `${skill.name}: ${skill.status}`)
 })
+
+test('the template arrives whole in the installed copy, dotfiles and nested folders included', async () => {
+  const installed = report.find((skill) => skill.name === 'slidev-deck')
+  const source = await listFiles(templateDir)
+  assert.ok(source.some((path) => path.split('/').at(-1).startsWith('.')), 'the template has a dotfile to carry')
+  assert.ok(source.some((path) => path.includes('/')), 'the template has a nested folder to carry')
+
+  const copy = join(installed.path, 'template')
+  assert.deepEqual(await listFiles(copy), source)
+  for (const path of source) {
+    const [original, received] = await Promise.all([readFile(join(templateDir, path)), readFile(join(copy, path))])
+    assert.ok(original.equals(received), `${path} differs in the installed copy`)
+  }
+})

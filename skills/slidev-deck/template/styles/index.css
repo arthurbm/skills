@@ -1,0 +1,49 @@
+/*
+  The structure every Presentation made from this template shares.
+  Colours and fonts come from the tokens in tokens.css; nothing here names one.
+  Sizes are in px on the 980 px canvas, where the font floors are measured.
+*/
+@import './tokens.css';
+
+:root {
+  --size-text: 24px;
+  --size-small: 18px;
+  --size-title: 40px;
+  --size-cover-title: 56px;
+
+  --slidev-theme-primary: var(--color-accent);
+  --slidev-code-font-family: var(--font-code);
+  --slidev-code-font-size: var(--size-small);
+  --slidev-code-line-height: 1.45;
+}
+
+.slidev-layout {
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-text);
+  font-size: var(--size-text);
+  line-height: 1.4;
+  padding: 40px 56px 64px;
+}
+
+.slidev-layout h1 {
+  font-family: var(--font-title);
+  font-size: var(--size-title);
+  line-height: 1.15;
+  margin: 0 0 24px;
+}
+
+.slidev-layout p,
+.slidev-layout li {
+  line-height: 1.4;
+}
+
+.slidev-layout.cover {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.slidev-layout.cover h1 {
+  font-size: var(--size-cover-title);
+}
