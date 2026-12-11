@@ -1,0 +1,97 @@
+<!--
+  A question the audience answers in their heads before the slide does: the
+  question is on screen when the slide arrives, and the answer waits for a
+  click. Committing to a guess first makes the answer land, and a wrong guess
+  is remembered with its correction.
+
+  <Predict
+    question="And a hash table of a million names, against one of a thousand?"
+    answer="No longer: 0.06 µs a lookup at a thousand names, 0.05 µs at a million."
+  />
+
+  The answer takes one click, counted in the slide's order like a `v-click`;
+  `at` places it elsewhere, as `v-click` does (`at="3"`, `at="+2"`). Until its
+  click the answer is hidden from sight and from screen readers, and its space
+  is kept, so nothing moves when it appears. Keep the answer out of the
+  slide's title and out of anything shown before the click.
+
+  Optional CSS variables: --predict-question-size (the question, 1.15em by
+  default), --predict-mark (the bar beside the answer, Slidev's primary colour
+  by default), --predict-duration (the answer's entrance, 250ms by default).
+-->
+<script setup>
+import { useSlideContext } from '@slidev/client'
+import { computed, onMounted, onUnmounted, shallowRef } from 'vue'
+
+const props = defineProps({
+  question: { type: String, required: true },
+  answer: { type: String, required: true },
+  at: { type: [String, Number], default: '+1' },
+})
+
+// The answer's click, registered with the slide like Slidev's own `v-click`,
+// so the slide counts it and the state follows the click count: the same
+// forward, back, or opened at that click. With no click context (a context
+// without clicks, such as an overview thumbnail), the answer shows.
+const { $clicksContext: clicks } = useSlideContext()
+const id = Symbol('predict')
+const info = shallowRef(null)
+onMounted(() => {
+  if (!clicks) return
+  info.value = clicks.calculateSince(props.at, 1)
+  if (info.value) clicks.register(id, info.value)
+})
+onUnmounted(() => clicks?.unregister(id))
+const revealed = computed(() => !info.value || info.value.isActive.value)
+</script>
+
+<template>
+  <div class="predict" role="group" aria-label="Prediction">
+    <p class="predict__question">{{ question }}</p>
+    <p class="predict__answer" :class="{ 'is-revealed': revealed }" :aria-hidden="revealed ? undefined : 'true'">{{ answer }}</p>
+  </div>
+</template>
+
+<style scoped>
+.predict {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  margin: 1.25em 0 0;
+}
+
+.predict__question {
+  margin: 0;
+  font-size: var(--predict-question-size, 1.15em);
+  line-height: 1.3;
+}
+
+.predict__answer {
+  margin: 1.25em 0 0;
+  padding-left: 0.75em;
+  border-left: 4px solid var(--predict-mark, var(--slidev-theme-primary));
+  line-height: 1.35;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity var(--predict-duration, 250ms) var(--ease-out),
+    transform var(--predict-duration, 250ms) var(--ease-out),
+    visibility 0s linear var(--predict-duration, 250ms);
+}
+
+.predict__answer.is-revealed {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--predict-duration, 250ms) var(--ease-out),
+    transform var(--predict-duration, 250ms) var(--ease-out),
+    visibility 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .predict__answer,
+  .predict__answer.is-revealed {
+    transform: none;
+  }
+}
+</style>

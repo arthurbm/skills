@@ -5,7 +5,7 @@
 - **Setting**: In a room, not yet known: a classroom with a projector.
 - **Audience**: Second-year computing students who know lists and sorting and have not met hashing. Nobody is asked to answer aloud.
 - **Thesis**: A hash table answers "is this key here?" in about the same time whether it holds a hundred keys or a million.
-- **Duration**: 14 min of slides, then questions with the takeaways left up; no date, this is the skill's sample.
+- **Duration**: 14.5 min of slides, then questions with the takeaways left up; no date, this is the skill's sample.
 - **Confidence in the subject**: Sure of the material.
 - **Speaker notes**: Short prompts, with the time of each slide.
 - **Animation level**: Essential.
@@ -37,13 +37,14 @@ Arc: the cost the audience already pays, the idea that removes it, the cost that
 4. Sorting helps, but each lookup still grows with the list
 5. Full figure, photograph to find: a phone book is a sorted list, opened near the middle
 
-### 2. The idea (4.5 min)
+### 2. The idea (5 min)
 
 1. Section opener: Compute where the key lives instead of searching for it
 2. A hash turns the key into the place where it is stored
 3. A hash sends each key straight to its own slot
-4. Timed on a laptop, the list slows a thousandfold and the hash table not at all (live demo, with its saved output as the backup, Terminal)
-5. Lookup cost stays flat as the table grows
+4. Searching a list of a million names takes a thousand times longer than a list of a thousand (the room guesses the hash table's time before the demo, Predict)
+5. Timed on a laptop, the list slows a thousandfold and the hash table not at all (live demo, with its saved output as the backup, Terminal)
+6. Lookup cost stays flat as the table grows
 
 ### 3. The cost (6 min)
 
