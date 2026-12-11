@@ -1,4 +1,14 @@
 ---
+layout: section
+---
+
+What a hash table pays for its speed, and how to keep it low.
+
+<!--
+Last section. 10 seconds.
+-->
+
+---
 source: Cormen et al., Introduction to Algorithms, 3rd ed., §11.4
 ---
 
@@ -14,6 +24,19 @@ probes on average.
 
 <!--
 The formula is the whole argument: cost depends on alpha, not on n. 60 seconds.
+-->
+
+---
+layout: figure
+image: images/probes-curve.svg
+alt: Probes for a missing key against the load factor, flat until half full and steep past three quarters
+source: Cormen et al., Introduction to Algorithms, 3rd ed., §11.4
+---
+
+Probes for a missing key, 1 / (1 − α): flat until the table is half full, steep past three quarters.
+
+<!--
+Let the curve land before the numbers. 30 seconds.
 -->
 
 ---
@@ -33,6 +56,26 @@ Filling the last 15 % of the table more than doubles the cost of a lookup.
 
 <!--
 Read the last row aloud: ten probes. That is why tables grow early. 45 seconds.
+-->
+
+---
+clicks: 3
+---
+
+# A collision sends the key on to the next free slot
+
+<StepFigure :step="$clicks" :stages="['grace hashes to 3', '3 holds ada', '4 holds alan', '5 is free: grace']" />
+
+<!--
+Walk grace along the table, one slot per click.
+
+[click] Slot 3 is taken.
+
+[click] So is slot 4.
+
+[click] Slot 5 is free: that is where grace lives now, and where the next lookup will walk to.
+
+40 seconds.
 -->
 
 ---

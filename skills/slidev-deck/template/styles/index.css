@@ -30,8 +30,20 @@
   --slidev-code-line-height: 1.45;
   --slidev-code-padding: 12px 16px;
 
+  /* The components and layouts in components/ and layouts/ read none of the
+     tokens above: each takes its colours from the text around it and offers
+     optional variables, which the template sets here from the tokens. */
   --slide-footer-color: var(--color-text-muted);
   --slide-footer-opacity: 1;
+  --slide-cover-title-size: var(--size-cover-title);
+  --slide-cover-detail-color: var(--color-text-muted);
+  --slide-cover-detail-opacity: 1;
+  --slide-section-number-color: var(--color-text-muted);
+  --slide-section-number-opacity: 1;
+  --section-trail-color: var(--color-text-muted);
+  --section-trail-opacity: 1;
+  --figure-caption-color: var(--color-text-muted);
+  --figure-caption-opacity: 1;
 }
 
 /* The background belongs to the whole page, so the footer, which Slidev puts
@@ -172,21 +184,4 @@
   font-family: var(--font-code);
   font-weight: inherit;
   color: var(--color-code-text);
-}
-
-.slidev-layout.cover {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-.slidev-layout.cover h1 {
-  font-size: var(--size-cover-title);
-  line-height: 1.08;
-  margin-bottom: 24px;
-}
-
-.slidev-layout.cover p {
-  margin: 0;
-  color: var(--color-text-muted);
 }
