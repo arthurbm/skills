@@ -1,0 +1,11 @@
+{
+  "name": "arthurbm-skills",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node --test --test-concurrency=1 \"tests/**/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

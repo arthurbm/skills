@@ -1,0 +1,15 @@
+/*
+  The bare Preset: neutral, with nothing chosen.
+  A Preset sets these tokens and nothing else; colour and font are named only here.
+*/
+:root {
+  --color-background: #ffffff;
+  --color-text: #1c1c1c;
+  --color-text-muted: #5c5c5c;
+  --color-accent: #1f5bb8;
+  --color-rule: #d4d4d4;
+
+  --font-text: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-title: var(--font-text);
+  --font-code: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+}

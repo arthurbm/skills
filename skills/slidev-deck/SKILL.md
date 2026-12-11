@@ -1,0 +1,56 @@
+---
+name: slidev-deck
+description: Make, revise and present a Presentation built with Slidev, from where it will be seen to the day it is given. Use when asked for slides or a Presentation that will be a Slidev project, when working in one, or when slides are asked for with no format named. Step aside when PowerPoint, Google Slides, Keynote or any other format is asked for.
+---
+
+You are building a Presentation with the presenter: making one from nothing, revising one that exists, or preparing the day it is given. The work runs in phases. Two of them are mandatory every time, because skipping either is how Presentations fail: the **alignment** at the start, and the **measurement** before anything is called done. Everything else in this skill is a default with its reason; depart from one when the case calls for it, and record the departure.
+
+## Terms
+
+These words name the things this skill makes. Use each one the same way every time, in conversation and in the project's files.
+
+| Term | Meaning |
+|---|---|
+| **Presentation** | The slides and speaker notes that one person presents, kept together as one Slidev project. |
+| **Setting** | Where the audience sees the Presentation: _in a room_, _on a call_ or _read alone_. One per Presentation. |
+| **Visual direction** | The look of one Presentation: palette, fonts and a visual idea tied to its subject, agreed on real slides. |
+| **Preset** | A ready palette and font pairing a Visual direction may start from. The neutral one is the _bare_ Preset. |
+| **Kit** | Optional components for slide shapes that recur, copied into a Presentation only when a slide has that shape. |
+
+## Starting
+
+- **A Slidev project is here** (a `slides.md` with `@slidev/cli` in `package.json`): work on it. One not made from this skill's template is revised in place; it moves to the template only when the presenter asks.
+- **No Slidev project, and no format named**: propose Slidev in one line, and continue only if the presenter accepts. The choice of tool is theirs.
+
+Slidev's own syntax lives in the reference that ships with the installed Slidev, `node_modules/@slidev/cli/skills/slidev/`, which matches the version in use; the public docs at sli.dev are the fallback.
+
+## Phases
+
+Phases whose reference is marked _not written yet_ have none in this version of the skill: act on the line given, and tell the presenter that part of the skill is still missing.
+
+1. **Alignment** (mandatory). Ask first where the Presentation will be seen, its Setting, because that decides font size, background, text density, motion and delivery; then agree audience, thesis and duration. _Done when_ the presenter has answered and the answers are written in the project. Reference: _not written yet_.
+2. **Outline.** Read the sources, then agree the thesis, the sections with their minutes, and the title of each slide, before any slide exists. _Done when_ the presenter approves the outline. Reference: _not written yet_.
+3. **Visual direction.** Agree the look on three real slides (a cover, a content slide, a figure) before the rest are written. _Done when_ the presenter approves those three slides. Reference: _not written yet_.
+4. **Scaffold.** Start a new Presentation from the template, as in [Scaffolding](#scaffolding). _Done when_ the scaffolded Presentation builds.
+5. **Slides.** Write section by section, one section file at a time. _Done when_ every slide of the outline exists with its speaker notes. Reference: _not written yet_.
+6. **Measurement** (mandatory). Measure every slide at every click before calling anything done; a build that passes proves only that it builds. _Done when_ the measurement is clean and the final state of each slide has been looked at. Reference: _not written yet_.
+7. **Delivery and the day.** Export, publish and prepare the day it is presented. Reference: _not written yet_.
+
+## Scaffolding
+
+The template in [`template/`](template/) is a complete Presentation that fixes structure only; its look comes from its tokens.
+
+1. Copy the template's contents, dotfiles included, into the Presentation's folder: `cp -R <this skill's folder>/template/. <folder>/`.
+2. Name the Presentation in `slides.md` (`title:` and the cover) and in `package.json`.
+3. Write one file per section in `pages/`, named `NN-name.md`, and import each from `slides.md` with `src:`, naming the section with `section:` on the import. One file per section lets you edit a section without touching the rest, even in a short Presentation. Rename the template's single placeholder section rather than keeping it.
+4. Install with the package manager the workspace already uses, pnpm when there is none.
+
+_Done when_ the build script in `package.json` completes.
+
+What the template fixes, and why:
+
+- **`theme: none`.** A Presentation's identity is its own; an installed theme gives every Presentation the same look, and its styles then have to be undone one by one.
+- **Tokens named by role** in `styles/tokens.css`. Colour and font are named only there, so changing the look is a one-file edit and each colour keeps one role.
+- **The footer** (`slide-bottom.vue`) shows the slide's section, its `source:` when the frontmatter gives one, and the slide number; it hides on the cover and on any slide with `footer: false`. A reference goes in `source:`, which leaves the title free to state the slide's point.
+- **`twoslash: false`.** Type-checked code samples break the build with some TypeScript versions and are rarely worth the risk on a slide.
+- **`canvasWidth: 980`.** Font sizes in this skill are measured on this canvas; changing it changes every floor.
