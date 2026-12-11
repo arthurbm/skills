@@ -3,6 +3,8 @@
 // browser on a real Slidev dev server, and reports what it finds.
 
 import assert from 'node:assert/strict'
+import { readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 
 import { assemble, defectsDir, install, loadSlides, measure, removeDir, sampleDir, templateDir } from './support.mjs'
@@ -12,6 +14,12 @@ const presentations = {}
 before(async () => {
   presentations.sample = await assemble(templateDir, sampleDir)
   presentations.defects = await assemble(templateDir, defectsDir)
+  // The same defects, in a Presentation that sets its own floor and threshold
+  // for large text, low enough that the small print and the pale grey pass.
+  presentations.lowered = await assemble(templateDir, defectsDir)
+  const entry = join(presentations.lowered, 'slides.md')
+  const headmatter = 'measure:\n  floor: 14\n  contrastLarge: 1.5\n'
+  await writeFile(entry, (await readFile(entry, 'utf8')).replace('layout: cover\n', `layout: cover\n${headmatter}`))
   await Promise.all(Object.values(presentations).map(install))
 })
 
@@ -59,4 +67,11 @@ test('the Playwright browser Slidev exports with gives the same findings as agen
     assert.deepEqual(fallback.report.findings, primary.report.findings, `${name}: the same findings`)
     assert.equal(fallback.code, primary.code)
   }
+})
+
+test('a Presentation sets its own floor and thresholds, and the rest keep their defaults', async () => {
+  const { report } = await measured('lowered', 'agent-browser')
+  assert.deepEqual(report.config, { floor: 14, labelFloor: 18, contrast: 4.5, contrastLarge: 1.5, footer: '.slide-footer' })
+  const checks = report.findings.map((finding) => finding.check)
+  assert.deepEqual(checks, ['overflow', 'overflow', 'cut-code', 'footer-collision'])
 })
