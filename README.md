@@ -20,6 +20,7 @@ npx skills add arthurbm/skills
 
 | Skill | What it does |
 |---|---|
+| [`slidev-deck`](skills/slidev-deck/SKILL.md) | Makes, revises and presents a Slidev Presentation, from where it will be seen to the day it is given, measuring every slide at every click before calling it done. |
 | [`study-notebook`](skills/study-notebook/SKILL.md) | Teaches a topic over many sessions, publishing Lessons and References in a Notebook site with interactive practice. |
 
 ## Layout

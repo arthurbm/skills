@@ -5,7 +5,7 @@ import { access, readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { after, before, test } from 'node:test'
 
-import { installAllSkills, listFiles, removeDir, tempDir, templateDir } from './support.mjs'
+import { installAllSkills, listFiles, removeDir, repoRoot, tempDir, templateDir } from './support.mjs'
 
 let project
 let report
@@ -35,6 +35,12 @@ test('the template arrives whole in the installed copy, dotfiles and nested fold
     const [original, received] = await Promise.all([readFile(join(templateDir, path)), readFile(join(copy, path))])
     assert.ok(original.equals(received), `${path} differs in the installed copy`)
   }
+})
+
+test('the repository\'s README has a row for every skill it offers', async () => {
+  const readme = await readFile(join(repoRoot, 'README.md'), 'utf8')
+  const rows = [...readme.matchAll(/^\| \[`([\w-]+)`\]\(skills\/\1\/SKILL\.md\) \| .+ \|$/gm)].map(([, name]) => name)
+  assert.deepEqual(rows.toSorted(), report.map((skill) => skill.name).toSorted())
 })
 
 test('every link in the installed skill\'s Markdown leads somewhere', async () => {
