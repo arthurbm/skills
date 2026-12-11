@@ -1,10 +1,13 @@
 // The code theme. Its colours are the Preset's code tokens in styles/tokens.css,
 // read at runtime, so a change of Preset recolours code with no change here.
 // The same theme serves light and dark, because the tokens already fit the
-// slide's background. A change to this file needs a restart of the dev server.
+// slide's background. Under another theme, where the tokens do not exist, code
+// falls back to Slidev's own code colours, in one colour that keeps its contrast.
+// A change to this file needs a restart of the dev server.
 import { defineShikiSetup } from '@slidev/types'
 
-const token = (name: string) => `var(--color-code-${name})`
+const slidev = { text: 'foreground', background: 'background' } as Record<string, string>
+const token = (name: string) => `var(--color-code-${name}, var(--slidev-code-${slidev[name] ?? 'foreground'}))`
 
 const tokens = {
   name: 'tokens',

@@ -163,14 +163,14 @@ const APPLE_BASIC = '@slidev/theme-apple-basic@0.25.1'
 
 // Puts an installed Presentation under one of THEMES. A Preset is applied as
 // the skill tells an agent to. apple-basic is a Presentation that keeps
-// another theme and takes only the template's components, layouts and footer:
-// the template's stylesheet (with its tokens) and its code theme are removed,
-// the headmatter names the theme, and the font floors are set to the sizes
-// apple-basic itself gives text (17.6 px) and code (12 px) on the canvas.
+// another theme and takes the template's components, layouts, footer and code
+// theme, but not its stylesheet: `styles/`, which holds every token and class
+// of the template's, is removed. The headmatter names the theme, and the font
+// floors are set to the sizes apple-basic itself gives text (17.6 px) and code
+// (12 px) on the canvas.
 export async function useTheme(dir, name) {
   if (name !== 'apple-basic') return usePreset(dir, name)
   await rm(join(dir, 'styles'), { recursive: true, force: true })
-  await rm(join(dir, 'setup'), { recursive: true, force: true })
   const entry = join(dir, 'slides.md')
   const text = await readFile(entry, 'utf8')
   await writeFile(entry, text.replace(/^theme: none$/m, 'theme: apple-basic\nmeasure:\n  floor: 17.6\n  labelFloor: 12'))

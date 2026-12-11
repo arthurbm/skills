@@ -227,3 +227,20 @@ for (const theme of THEMES.filter((theme) => theme !== 'apple-basic')) {
     })
   })
 }
+
+// Under the Presets the sample is built and measured by presets.test.mjs and
+// sample.test.mjs; here it is built and measured under apple-basic, with no
+// stylesheet or token of the template's, against its own dev server.
+test('under apple-basic, the sample builds', async () => {
+  await sh('pnpm', ['run', 'build'], dirs['apple-basic'])
+  await access(join(dirs['apple-basic'], 'dist/index.html'))
+})
+
+test('under apple-basic, the sample measures clean at every slide and click', async () => {
+  const { code, report } = await measure(dirs['apple-basic'], ['--driver', 'agent-browser', '--url', browsers['apple-basic'].url])
+  assert.deepEqual(report.findings, [])
+  assert.equal(code, 0)
+  assert.deepEqual([report.config.floor, report.config.labelFloor], [17.6, 12], 'measured against apple-basic\'s own sizes')
+  const { slides } = await loadSlides(dirs['apple-basic'])
+  assert.equal(new Set(report.states.map((state) => state.slide)).size, slides.length, 'every slide is visited')
+})
