@@ -87,3 +87,23 @@ export async function loadSlides(installedDir, dir = installedDir) {
   const { load } = await import(pathToFileURL(fromCli.resolve('@slidev/parser/fs')).href)
   return load({ userRoot: dir, roots: [dir] }, join(dir, 'slides.md'))
 }
+
+// Runs the Presentation's measurement script in `dir`, as an agent would, and
+// returns its exit code and its JSON report.
+export async function measure(dir, args = []) {
+  const result = await run('node', ['scripts/measure.mjs', '--json', ...args], {
+    cwd: dir,
+    maxBuffer: 64 * 1024 * 1024,
+    env: { ...process.env, AGENT_BROWSER_ARGS: '--no-sandbox' },
+  }).then(
+    ({ stdout, stderr }) => ({ code: 0, stdout, stderr }),
+    (error) => ({ code: error.code, stdout: error.stdout, stderr: error.stderr }),
+  )
+  let report
+  try {
+    report = JSON.parse(result.stdout)
+  } catch {
+    throw new Error(`measure gave no report (exit ${result.code})\n--- stdout ---\n${result.stdout}\n--- stderr ---\n${result.stderr}`)
+  }
+  return { code: result.code, report }
+}
