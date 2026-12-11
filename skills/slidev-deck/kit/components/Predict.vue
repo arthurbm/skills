@@ -61,11 +61,13 @@ const revealed = computed(() => !info.value || info.value.isActive.value)
 
 .predict__question {
   margin: 0;
+  text-wrap: pretty;
   line-height: 1.3;
 }
 
 .predict__answer {
   margin: 1.25em 0 0;
+  text-wrap: pretty;
   padding-left: 0.75em;
   border-left: 4px solid var(--predict-mark, var(--slidev-theme-primary));
   line-height: 1.35;

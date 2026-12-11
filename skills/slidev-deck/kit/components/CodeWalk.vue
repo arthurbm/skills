@@ -117,6 +117,7 @@ const step = computed(() => {
 .code-walk__note {
   grid-area: 1 / 1;
   margin: 0;
+  text-wrap: pretty;
   line-height: 1.35;
   visibility: hidden;
   opacity: 0;

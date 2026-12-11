@@ -16,8 +16,10 @@
   clicks only the last item shows, so put last the one the slide's point
   rests on.
 
-  Optional CSS variables: --swap-size (the items' text, inherited by
-  default), --swap-duration (the change, 250ms by default).
+  Optional CSS variables: --swap-size (the items' text, 1.15em of the text
+  around it by default), --swap-mark (the bar beside the place, Slidev's
+  primary colour by default), --swap-duration (the change, 250ms by
+  default).
 -->
 <script setup>
 import { useSlideContext } from '@slidev/client'
@@ -63,14 +65,17 @@ const shown = computed(() => {
 .swap {
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   display: grid;
-  margin: 1em 0 0;
-  font-size: var(--swap-size, inherit);
+  margin: 1.25em 0 0;
+  padding-left: 0.75em;
+  border-left: 4px solid var(--swap-mark, var(--slidev-theme-primary));
+  font-size: var(--swap-size, 1.15em);
 }
 
 .swap__item {
   grid-area: 1 / 1;
   margin: 0;
   line-height: 1.35;
+  text-wrap: pretty;
   visibility: hidden;
   opacity: 0;
   transform: translateY(8px);
