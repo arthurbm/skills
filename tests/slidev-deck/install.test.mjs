@@ -1,8 +1,8 @@
 // Seam 2: the skill as it reaches someone who installs it with the `skills` CLI.
 
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { access, readFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
 import { after, before, test } from 'node:test'
 
 import { installAllSkills, listFiles, removeDir, tempDir, templateDir } from './support.mjs'
@@ -36,3 +36,22 @@ test('the template arrives whole in the installed copy, dotfiles and nested fold
     assert.ok(original.equals(received), `${path} differs in the installed copy`)
   }
 })
+
+test('every link in the installed skill\'s Markdown leads somewhere', async () => {
+  const installed = report.find((skill) => skill.name === 'slidev-deck').path
+  const pages = (await listFiles(installed)).filter((path) => path.endsWith('.md') && !path.startsWith('template/'))
+  for (const page of pages) {
+    const text = await readFile(join(installed, page), 'utf8')
+    const anchors = [...text.matchAll(/^#+\s+(.+)$/gm)].map(([, heading]) => slug(heading))
+    for (const [, target] of text.matchAll(/\]\(([^)\s]+)\)/g)) {
+      if (/^[a-z]+:/.test(target)) continue
+      const [path, anchor] = target.split('#')
+      if (path) await access(join(installed, dirname(page), path)).catch(() => assert.fail(`${page} links to missing ${target}`))
+      else assert.ok(anchors.includes(anchor), `${page} links to missing heading #${anchor}`)
+    }
+  }
+})
+
+function slug(heading) {
+  return heading.trim().toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-')
+}
