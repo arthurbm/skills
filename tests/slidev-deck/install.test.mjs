@@ -5,7 +5,7 @@ import { access, readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { after, before, test } from 'node:test'
 
-import { installAllSkills, listFiles, removeDir, repoRoot, sh, tempDir, templateDir } from './support.mjs'
+import { installAllSkills, listFiles, presetsDir, removeDir, repoRoot, sh, tempDir, templateDir } from './support.mjs'
 
 let project
 let report
@@ -33,6 +33,18 @@ test('the template arrives whole in the installed copy, dotfiles and nested fold
   assert.deepEqual(await listFiles(copy), source)
   for (const path of source) {
     const [original, received] = await Promise.all([readFile(join(templateDir, path)), readFile(join(copy, path))])
+    assert.ok(original.equals(received), `${path} differs in the installed copy`)
+  }
+})
+
+test('the Presets arrive whole in the installed copy', async () => {
+  const installed = report.find((skill) => skill.name === 'slidev-deck')
+  const source = await listFiles(presetsDir)
+  assert.ok(source.length > 0, 'the skill has Presets to carry')
+  const copy = join(installed.path, 'presets')
+  assert.deepEqual(await listFiles(copy), source)
+  for (const path of source) {
+    const [original, received] = await Promise.all([readFile(join(presetsDir, path)), readFile(join(copy, path))])
     assert.ok(original.equals(received), `${path} differs in the installed copy`)
   }
 })

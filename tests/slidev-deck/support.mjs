@@ -2,7 +2,7 @@
 // (the `skills` CLI, pnpm, Slidev) in a temporary folder outside the repository.
 
 import { execFile } from 'node:child_process'
-import { cp, mkdtemp, readdir, rm } from 'node:fs/promises'
+import { cp, mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, relative, resolve } from 'node:path'
@@ -78,6 +78,48 @@ export async function assemble(template, contentDir) {
 
 export async function install(dir) {
   await sh('pnpm', ['install', '--prefer-offline'], dir)
+}
+
+// The Presets: `bare` is the template's own token file, every other one is a
+// file in the skill's `presets/` folder, named after it.
+export const presetsDir = join(skillDir, 'presets')
+
+export async function listPresets() {
+  const files = await readdir(presetsDir).catch(() => [])
+  return ['bare', ...files.filter((file) => file.endsWith('.css')).map((file) => file.slice(0, -4)).sort()]
+}
+
+function presetPath(name) {
+  return name === 'bare' ? join(templateDir, 'styles/tokens.css') : join(presetsDir, `${name}.css`)
+}
+
+// A Preset's file as an agent reads it: the font packages it imports, the
+// Setting its header says it suits, its tokens, and whatever else it holds.
+export async function readPreset(name) {
+  const text = await readFile(presetPath(name), 'utf8')
+  const suits = /^\s*\*?\s*Suits:\s*(.+)$/m.exec(text)?.[1].trim()
+  let rest = text.replace(/\/\*[\s\S]*?\*\//g, '')
+  const imports = [...rest.matchAll(/^@import\s+['"]([^'"]+)['"];\s*$/gm)].map(([, specifier]) => specifier)
+  rest = rest.replace(/^@import\s+['"][^'"]+['"];\s*$/gm, '')
+  const tokens = {}
+  rest = rest.replace(/:root\s*\{([^}]*)\}/, (_, body) => {
+    for (const declaration of body.split(/;(?=(?:[^"]*"[^"]*")*[^"]*$)/)) {
+      const match = /^\s*(--[\w-]+)\s*:\s*([\s\S]+?)\s*$/.exec(declaration)
+      if (match) tokens[match[1]] = match[2]
+    }
+    return ''
+  })
+  return { suits, imports, tokens, rest: rest.trim() }
+}
+
+// Applies a Preset to an installed Presentation the way the skill tells an
+// agent to: its file replaces `styles/tokens.css`, then each font package it
+// imports is installed.
+export async function usePreset(dir, name) {
+  await cp(presetPath(name), join(dir, 'styles/tokens.css'))
+  const { imports } = await readPreset(name)
+  const packages = [...new Set(imports.map((specifier) => specifier.split('/').slice(0, specifier.startsWith('@') ? 2 : 1).join('/')))]
+  if (packages.length) await sh('pnpm', ['add', '--prefer-offline', ...packages], dir)
 }
 
 // The slides as Slidev itself reads them, through the parser of the Slidev

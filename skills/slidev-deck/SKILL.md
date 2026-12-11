@@ -32,11 +32,9 @@ One agent builds the Presentation, section by section: that is the default. Seve
 
 ## Phases
 
-Phases whose reference is marked _not written yet_ have none in this version of the skill: act on the line given, and tell the presenter that part of the skill is still missing.
-
 1. **Alignment** (mandatory). Ask first where the Presentation will be seen, its Setting, because that decides font size, background, text density, motion and delivery ([SETTINGS.md](SETTINGS.md)); then the rest in one round, each question with your recommended answer. _Done when_ the answers are in `PRESENTATION.md` and the presenter has said to go on. Reference: [ALIGNMENT.md](ALIGNMENT.md).
 2. **Outline.** Read the sources, then agree the arc, the running example, the sections with minutes that add up to the duration, and the asserting title of each slide, before any slide exists. _Done when_ the presenter approves the outline in `PRESENTATION.md`. Reference: [OUTLINE.md](OUTLINE.md).
-3. **Visual direction.** Agree the look on three real slides (a cover, a content slide, a figure) before the rest are written. _Done when_ the presenter approves those three slides. Reference: _not written yet_.
+3. **Visual direction.** Start from the presenter's own palette, or offer two or three directions in a line each, possibly from a Preset; then show the chosen one as three real slides (a cover, a content slide, a figure) before the rest are written. _Done when_ the presenter approves those three slides as they render. Reference: [VISUAL-DIRECTION.md](VISUAL-DIRECTION.md).
 4. **Scaffold.** Start a new Presentation from the template, as in [Scaffolding](#scaffolding). _Done when_ the scaffolded Presentation builds.
 5. **Slides.** Write section by section, one section file at a time, to the house rules. _Done when_ every slide of the outline exists with its speaker notes. Reference: [HOUSE-RULES.md](HOUSE-RULES.md).
 6. **Measurement** (mandatory). Measure every slide at every click before calling anything done; a build that passes proves only that it builds. _Done when_ the measurement is clean and the final state of each slide has been looked at. Reference: [MEASUREMENT.md](MEASUREMENT.md).
@@ -58,10 +56,10 @@ _Done when_ the build script in `package.json` completes.
 What the template fixes, and why:
 
 - **`theme: none`.** A Presentation's identity is its own; an installed theme gives every Presentation the same look, and its styles then have to be undone one by one.
-- **Tokens named by role** in `styles/tokens.css`. Colour and font are named only there, so changing the look is a one-file edit and each colour keeps one role.
+- **Tokens named by role** in `styles/tokens.css`, which ships as the bare Preset. Colour and font are named only there, so changing the look, or applying another Preset from [`presets/`](presets/), is a one-file edit and each colour keeps one role. The scale and spacing in `styles/index.css` stay the same under every Preset.
 - **The footer** (`slide-bottom.vue`) shows the slide's section, its `source:` when the frontmatter gives one, and the slide number; it hides on the cover and on any slide with `footer: false`. A reference goes in `source:`, which leaves the title free to state the slide's point.
 - **`twoslash: false`.** Type-checked code samples break the build with some TypeScript versions and are rarely worth the risk on a slide.
 - **Delivery.** The `build` script leaves the speaker notes out, `export` writes the backup PDF to `exports/`, and `vercel.json` with `.vercelignore` is a worked hosting example; [DELIVERY.md](DELIVERY.md) says why, and what to change for another host.
 - **`canvasWidth: 980`.** Font sizes in this skill are measured on this canvas; changing it changes every floor.
 - **The measurement script** (`scripts/measure.mjs`, run with `pnpm measure`), with `playwright-chromium` for the browser it drives when `agent-browser` is absent. It is the gate in [MEASUREMENT.md](MEASUREMENT.md).
-- **A high-contrast code theme** (`setup/shiki.ts`). Slidev's default puts some code tokens below the contrast threshold on a light slide.
+- **A code theme that follows the tokens** (`setup/shiki.ts`). Code takes its colours from the Preset's `--color-code-*` tokens, so it stays above the contrast threshold on a light slide or a dark one; Slidev's default puts some code tokens below it.

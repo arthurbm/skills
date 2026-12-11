@@ -17,6 +17,25 @@ The formula is the whole argument: cost depends on alpha, not on n. 60 seconds.
 -->
 
 ---
+source: Cormen et al., Introduction to Algorithms, 3rd ed., §11.4
+---
+
+# Past three quarters full, each lookup gets expensive fast
+
+| Load factor $\alpha$ | Probes for a missing key |
+|---|---|
+| 0.25 | 1.3 |
+| 0.5 | 2 |
+| 0.75 | 4 |
+| 0.9 | **10** |
+
+Filling the last 15 % of the table more than doubles the cost of a lookup.
+
+<!--
+Read the last row aloud: ten probes. That is why tables grow early. 45 seconds.
+-->
+
+---
 
 # Each probe steps to the next slot until it finds the key or a gap
 
@@ -43,7 +62,7 @@ One click per line group: the start slot, the walk, the answer. 60 seconds.
 
 <style>
 .window {
-  height: 90px;
+  height: 120px;
   overflow: hidden;
 }
 .rise {
