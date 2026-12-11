@@ -4,8 +4,7 @@
   part it is compared with. The audience keeps its bearings because the view
   moves rather than cuts.
 
-  Motion: where a detail sits in the whole, and the way from one detail to
-  the next.
+  Motion: where a detail sits in the whole, and the way to the next one.
 
   <Zoom :step="$clicks" :width="860" :height="320" :regions="[[40, 100, 300, 112], [480, 100, 300, 112]]">
     <rect x="40" y="120" width="720" height="60" />

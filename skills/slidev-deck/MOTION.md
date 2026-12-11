@@ -11,7 +11,7 @@ The level is agreed in the alignment and recorded in `PRESENTATION.md`.
 - **Essential**, the default. Reveals by click, and a transition only where something changes state: a value changes, a structure grows, an element takes a new role. It costs little, reads in every Setting, and survives export.
 - **Ambitious**, agreed slide by slide. Before building any of it, list the slides where richer motion would pay off, each with what the motion would show and a rough cost (a transition on a class is small; a stepped figure is medium; an invented figure with paths, zoom or travel is large). Build only the ones the presenter picks, and record them. Ambitious motion is often the part an audience remembers, and also the part that costs the most to build and check, so the presenter buys it knowingly.
 
-At the ambitious level, invent figures for the subject. A figure only this subject could have (the structure under discussion growing, the thing being explained moving through its mechanism) is worth more than a stock effect, and the Kit's motion pieces are starting points for it, not the goal.
+At the ambitious level, invent figures for the subject. A figure only this subject could have (the structure under discussion growing, the thing being explained moving through its mechanism) is worth more than a stock effect, and the Kit's motion pieces ([KIT.md](KIT.md#motion-pieces)) are starting points for it, not the goal.
 
 ## Three rules
 
@@ -19,14 +19,7 @@ They hold at both levels.
 
 1. **Forward and back.** Every click reaches the same state whether the presenter arrived at it forward, backward, or by jumping to it. Make the state a function of the click count: derive a class or a step from `$clicks` and let a CSS transition move between states. Timers and animations started on mount assume the slide was entered from its previous click; a presenter going back during questions breaks them. A transition also retargets from wherever it is, so fast clicking lands on the right state, where a keyframe animation restarts.
 2. **A still frame that reads alone.** Every animation settles, and the settled frame carries the whole point. The PDF, a late glance and a screenshot see only that frame: `slidev export` renders each slide at its last click (or each click with `--with-clicks`) and does not wait for animations, so a figure that animates when it mounts must take its final state at once in print mode (`useNav().isPrintMode`). Motion that loops is decoration, kept to covers and section openers, and stopped when its slide is not shown.
-3. **Reduced motion respected.** When the viewer asks for reduced motion, every step still happens: movement becomes an opacity change or an instant swap, and nothing loops. Slidev does not do this on its own. A Presentation with slide transitions or moving reveals adds the rule itself, and each component that moves checks `matchMedia('(prefers-reduced-motion: reduce)')`:
-
-   ```css
-   @media (prefers-reduced-motion: reduce) {
-     :root { --slidev-transition-duration: 0s; }
-     .slidev-vclick-target { transition: opacity 150ms ease-out !important; }
-   }
-   ```
+3. **Reduced motion respected.** When the viewer asks for reduced motion, every step still happens: movement becomes an opacity change or an instant swap, and nothing loops. Slidev does not do this on its own. The template's `styles/index.css` ends with the rule for Slidev's own motion (slide transitions end at once, a reveal by click fades in place); a Presentation that keeps another theme copies that `@media (prefers-reduced-motion: reduce)` block into its own styles. Each component that moves checks the preference itself, in CSS or with `matchMedia('(prefers-reduced-motion: reduce)')`, as the Kit's motion pieces do. Measure once with `node scripts/measure.mjs --reduced-motion` to see every click as such a viewer does.
 
 ## The floor
 

@@ -579,13 +579,19 @@ for (const theme of THEMES) {
       assert.ok(shown.moved, `slide ${n}: the lines move while the slide is shown`)
       assert.ok(shown.opacity <= 0.3, `slide ${n}: the lines stay faint, at ${shown.opacity} opacity`)
 
-      // Slidev keeps the neighbouring slides mounted; the backdrop must not
-      // run behind the slide that is shown.
+      // Slidev keeps the neighbouring slides mounted, and the overview draws
+      // every slide at once with none of them shown: the lines must not run
+      // in either.
       const neighbour = n > 1 ? n - 1 : n + 1
       await view.show(neighbour)
-      const away = await lines()
-      assert.ok(away.count > 0, `slide ${n} is still mounted beside slide ${neighbour}`)
-      assert.ok(!away.states.includes('running') && !away.moved, `slide ${n}: the lines stop while slide ${neighbour} is shown`)
+      const beside = await lines()
+      assert.ok(beside.count > 0, `slide ${n} is still mounted beside slide ${neighbour}`)
+      assert.ok(!beside.states.includes('running') && !beside.moved, `slide ${n}: the lines stop while slide ${neighbour} is shown`)
+      await view.page.goto(`${view.url}/overview`)
+      await view.page.locator(`.slidev-page-${n} .backdrop__line`).first().waitFor({ state: 'attached', timeout: 60_000 })
+      const overview = await lines()
+      assert.ok(overview.count > 0, `slide ${n} is drawn in the overview`)
+      assert.ok(!overview.states.includes('running') && !overview.moved, `slide ${n}: the lines stop in the overview, where no slide is shown`)
 
       const reduced = await withReducedMotion(view, async () => {
         await view.show(n)

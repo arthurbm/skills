@@ -4,8 +4,7 @@
   up. It is decoration, the one piece whose motion carries no meaning, so it
   stays off every slide that makes a point.
 
-  Motion: none to read; it gives the opening slides a life of their own
-  while the room settles.
+  Motion: nothing to read; a quiet life on the opening slides.
 
   <Backdrop />            (on the cover, or on a section opener)
   <Backdrop :seed="7" />
@@ -17,8 +16,8 @@
 
   It moves only while its slide is shown in the slideshow or the presenter:
   on a neighbouring slide, in the overview and in the presenter's preview it
-  is paused, and in print and under reduced motion it is still, at the same
-  frame it starts from. The lines take Slidev's primary colour at low
+  is paused, and in print and under reduced motion every line rests in its
+  place. The lines take Slidev's primary colour at low
   opacity, so the text in front keeps its contrast; check it by eye on the
   slide, since the measurement takes the slide's background colour, not the
   lines, as what the text sits on.

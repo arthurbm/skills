@@ -26,6 +26,7 @@ The script (`scripts/measure.mjs`, from the template; its header lists every opt
 - **pnpm 11** blocks Playwright's install script, then refuses every `pnpm run`, until it is allowed. The template's `pnpm-workspace.yaml` allows it; a Presentation inside a larger pnpm workspace needs the same `allowBuilds` entry in that workspace's file.
 - **A Presentation not made from the template** is measured the same way: copy `scripts/` from the template into it, and add `playwright-chromium` as a dev dependency when `agent-browser` is absent.
 - **Screenshots are off** unless `--shots` names a folder. Put them under `review/`, which the upload leaves out ([DELIVERY.md](DELIVERY.md)).
+- **Reduced motion.** `--reduced-motion` opens every slide as a viewer who asked for reduced motion sees it, and the report says whether the page saw the request. Run it once on a Presentation with anything that moves: every click must still measure clean ([MOTION.md](MOTION.md#three-rules)).
 
 ## What it reports
 

@@ -22,8 +22,10 @@
 
   The path's own style decides whether the route shows; the marker moves at
   the ease-in-out of something crossing the slide and stops still at each
-  stop. The marker is placed with an SVG transform, so it lands on the same
-  point whether the click is reached forward, backward or directly. In
+  stop. The marker is placed by a CSS transform worked out from the click
+  count, so it lands on the same point whether the click is reached forward,
+  backward or directly; a click taken mid-move sets off from where the
+  marker is. In
   print, under reduced motion and outside the slideshow it stands at its stop
   at once.
 
