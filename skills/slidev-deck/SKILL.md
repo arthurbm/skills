@@ -38,7 +38,7 @@ Phases whose reference is marked _not written yet_ have none in this version of 
 
 ## Scaffolding
 
-The template in [`template/`](template/) is a complete Presentation that runs with no theme: the look belongs to each Presentation, so the template fixes structure only and leaves palette and fonts to its tokens.
+The template in [`template/`](template/) is a complete Presentation that fixes structure only; its look comes from its tokens.
 
 1. Copy the template's contents, dotfiles included, into the Presentation's folder: `cp -R <this skill's folder>/template/. <folder>/`.
 2. Name the Presentation in `slides.md` (`title:` and the cover) and in `package.json`.
@@ -50,7 +50,7 @@ _Done when_ the build script in `package.json` completes.
 What the template fixes, and why:
 
 - **`theme: none`.** A Presentation's identity is its own; an installed theme gives every Presentation the same look, and its styles then have to be undone one by one.
-- **Tokens named by role** in `styles/tokens.css`: background, text, muted text, accent, rule, and the three fonts. Colour and font are named only there, so changing the look is a one-file edit and each colour keeps one role.
-- **The footer** (`slide-bottom.vue`) shows the slide's section, its `source:` when the frontmatter gives one, and the slide number; it hides on the cover and on any slide with `footer: false`. A reference belongs in `source:`, never in the title.
+- **Tokens named by role** in `styles/tokens.css`. Colour and font are named only there, so changing the look is a one-file edit and each colour keeps one role.
+- **The footer** (`slide-bottom.vue`) shows the slide's section, its `source:` when the frontmatter gives one, and the slide number; it hides on the cover and on any slide with `footer: false`. A reference goes in `source:`, which leaves the title free to state the slide's point.
 - **`twoslash: false`.** Type-checked code samples break the build with some TypeScript versions and are rarely worth the risk on a slide.
 - **`canvasWidth: 980`.** Font sizes in this skill are measured on this canvas; changing it changes every floor.

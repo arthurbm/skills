@@ -26,6 +26,14 @@ npx skills add arthurbm/skills
 
 Each skill lives in `skills/<name>/`. A skill derived from someone else's work carries a `CREDITS.md` with what came from where and the upstream license.
 
+## Checks
+
+```bash
+pnpm check
+```
+
+Runs every check in `tests/` with Node's own test runner, no dependencies to install. The checks use real tools in temporary folders outside the repository: the `skills` CLI installs this repository into an empty project, and Slidev builds Presentations assembled from `slidev-deck`'s template. They need Node 22 or later, pnpm, and a network connection the first time, to fetch the CLI and Slidev. [`tests/slidev-deck/README.md`](tests/slidev-deck/README.md) says what the `slidev-deck` checks cover.
+
 ## License
 
 [MIT](LICENSE).
