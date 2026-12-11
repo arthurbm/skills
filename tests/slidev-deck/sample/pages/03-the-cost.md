@@ -27,6 +27,28 @@ Read across the last column: fast, unordered, half empty. 45 seconds.
 -->
 
 ---
+source: Cormen et al., Introduction to Algorithms, 3rd ed., §11.2 and §11.4
+---
+
+# Two keys can hash to one slot, and the table needs a rule for it
+
+<Swap :items="[
+  'Chaining keeps every key that hashes to a slot in a list hung from that slot.',
+  'Double hashing sends the second key on in steps whose size is a second hash of the key.',
+  'Linear probing sends the second key on one slot at a time, until it finds a free one.',
+]" />
+
+<!--
+Three rules, one at a time; the last is the one the rest of the section follows.
+
+[click] Double hashing.
+
+[click] Linear probing: this is what the next slides cost out.
+
+45 seconds.
+-->
+
+---
 source: Knuth, The Art of Computer Programming, vol. 3, §6.4
 ---
 
@@ -117,6 +139,13 @@ Walk grace along the table, one slot per click.
 
 # Each probe steps to the next slot until it finds the key or a gap
 
+<CodeWalk :steps="[
+  'Takes the table and the key to look for.',
+  'Starts at the slot the key hashes to.',
+  'Moves one slot on, wrapping round at the end, while the slot holds another key.',
+  'Returns the key, or None when it stops at a gap: the key is not in the table.',
+]">
+
 ```py {1|2|3-4|5}
 def find(table, key):
     i = slot(key, len(table))
@@ -124,6 +153,8 @@ def find(table, key):
         i = (i + 1) % len(table)
     return table[i]
 ```
+
+</CodeWalk>
 
 <!--
 One click per line group: the start slot, the walk, the answer. 60 seconds.
