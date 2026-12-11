@@ -5,12 +5,13 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 
-import { assemble, install, measure, removeDir, sampleDir, templateDir } from './support.mjs'
+import { assemble, defectsDir, install, loadSlides, measure, removeDir, sampleDir, templateDir } from './support.mjs'
 
 const presentations = {}
 
 before(async () => {
   presentations.sample = await assemble(templateDir, sampleDir)
+  presentations.defects = await assemble(templateDir, defectsDir)
   await Promise.all(Object.values(presentations).map(install))
 })
 
@@ -23,4 +24,21 @@ test('the sample measures clean at every slide and click with agent-browser', as
   assert.equal(report.driver, 'agent-browser')
   const slides = new Set(report.states.map((state) => state.slide))
   assert.equal(slides.size, report.slides, 'every slide is visited')
+})
+
+// Each slide of the defective content declares its defect in its frontmatter
+// (`defect:` names the check, `defectClick:` the click it appears at, 0 when
+// unset). The script must report exactly those, one finding each.
+test('each deliberate defect is flagged once, and nothing else is', async () => {
+  const dir = presentations.defects
+  const { slides } = await loadSlides(dir)
+  const expected = slides
+    .filter((slide) => slide.frontmatter.defect)
+    .map((slide) => ({ slide: slide.index + 1, click: slide.frontmatter.defectClick ?? 0, check: slide.frontmatter.defect }))
+  assert.ok(expected.length >= 6, 'the defective content declares its defects')
+
+  const { code, report } = await measure(dir, ['--driver', 'agent-browser'])
+  const found = report.findings.map(({ slide, click, check }) => ({ slide, click, check }))
+  assert.deepEqual(found, expected)
+  assert.equal(code, 1)
 })

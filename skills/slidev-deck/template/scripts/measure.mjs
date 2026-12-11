@@ -120,7 +120,7 @@ function waitForSlidev({ timeout }) {
 
 // The source sent to the page: calls `fn` with `arg` and returns its result as JSON.
 function pageScript(fn, arg) {
-  return `(async () => JSON.stringify(await (${fn.toString()})(${JSON.stringify(arg ?? null)})))()`
+  return `(async () => JSON.stringify((await (${fn.toString()})(${JSON.stringify(arg ?? null)})) ?? null))()`
 }
 
 // --- Drivers ----------------------------------------------------------------

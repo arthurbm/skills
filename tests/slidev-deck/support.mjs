@@ -15,6 +15,7 @@ export const repoRoot = resolve(fileURLToPath(import.meta.url), '../../..')
 export const skillDir = join(repoRoot, 'skills/slidev-deck')
 export const templateDir = join(skillDir, 'template')
 export const sampleDir = join(repoRoot, 'tests/slidev-deck/sample')
+export const defectsDir = join(repoRoot, 'tests/slidev-deck/defects')
 
 // Pinned so a new CLI release cannot change what the install check observes.
 const SKILLS_CLI = 'skills@1.10.1'
