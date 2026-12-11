@@ -12,7 +12,7 @@ layout: cover
 A sample Presentation for the slidev-deck template
 
 <!--
-Sample cover. 20 seconds.
+Sample cover. 30 seconds.
 -->
 
 ---

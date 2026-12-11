@@ -44,13 +44,11 @@ The minimum craft for motion on a slide. A loaded animation skill adds to it.
 
 ## On a call
 
-Screen sharing on the main call platforms favours sharpness over frame rate for slide content, by their own documentation: movement arrives as a few uneven frames or a blur, while a click that ends on a still frame arrives clean. No vendor publishes the frame rate, so treat this as a warning with a test, not a rule:
+Screen sharing keeps text sharp by dropping frames, so movement can arrive as a few uneven jumps ([SETTINGS.md](SETTINGS.md#on-a-call) has the evidence and how to watch a test call). Treat it as a warning with a test, not a rule:
 
 - Default to click reveals and still states for anything the argument depends on.
-- Keep a movement only after it passes the test: share the Presentation on the platform the talk will use, watch it on a second device, step through the moving slides forward and back, and check that the movement reads and the final frame is sharp. When it fails, replace the movement with its two states and a highlight on what changed.
+- Keep a movement only after it passes the test: on a real call on the platform the talk will use, step through the moving slides forward and back, and check that the movement reads and the final frame is sharp. When it fails, replace the movement with its two states and a highlight on what changed.
 - Record the result in `PRESENTATION.md`.
-
-When the main Setting is _read alone_, the export is the Presentation: each step that carries meaning becomes a page (`--with-clicks`), so each must make sense as a page.
 
 ## Figures and diagrams
 

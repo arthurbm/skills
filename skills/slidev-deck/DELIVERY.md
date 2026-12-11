@@ -4,7 +4,7 @@ How a Presentation leaves the project: the backup PDF, the exports sent around, 
 
 ## Before the first upload: are the notes public?
 
-Ask, if the alignment left it open, and record the answer in `PRESENTATION.md`. A built site carries every speaker note in its JavaScript unless it is built without them, and once a site is published, caches and copies keep what it held.
+The alignment asks it ([ALIGNMENT.md](ALIGNMENT.md#the-questions)); if the answer is still open, ask before uploading and record it in `PRESENTATION.md`. A built site carries every speaker note in its JavaScript unless it is built without them, and once a site is published, caches and copies keep what it held.
 
 The template's `build` script leaves the notes out (`slidev build --without-notes`). Remove the flag only when the presenter says the notes may be public. Hiding the presenter view (`presenter: dev`) or setting a `remote:` password does not protect them: the first still ships the notes in the bundle, and the second is checked in the browser. To keep notes on a published site and still private, put the whole site behind the host's own login.
 
@@ -18,7 +18,7 @@ The template's `build` script leaves the notes out (`slidev build --without-note
 
 ## A Presentation that is also sent around
 
-A Presentation has one main Setting. When it is presented and then sent, solve the sending with an export from the same source, never a second version of the slides:
+When a Presentation is presented and then sent, the copy that is sent is an export from the same source ([SETTINGS.md](SETTINGS.md#presented-and-then-sent) says which one fits):
 
 - **Notes alongside**: `slidev export-notes --output exports/presentation-notes.pdf`, one block per slide with its notes, for a reader who wants what was said.
 - **One page per click**: `slidev export --with-clicks --output exports/presentation-clicks.pdf`, when the builds carry the argument (a figure that grows, a reveal that answers a question). Without it, each slide is one page at its last click.
