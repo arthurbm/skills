@@ -10,6 +10,16 @@ Name the problem in one line. 10 seconds.
 
 ---
 
+# We go from the cost of searching to the cost of not searching
+
+<Outline />
+
+<!--
+The route, with where we are marked. 30 seconds.
+-->
+
+---
+
 # Searching a list gets slower with every item added
 
 A list of a million names takes up to a million comparisons to answer "is this name here?".

@@ -63,8 +63,10 @@ export async function listFiles(dir) {
 }
 
 // Builds a Presentation in a temporary folder the way the skill tells an
-// agent to: copy the template, then write the content. Each top-level entry
-// of `contentDir` replaces the template's entry of the same name.
+// agent to: copy the template, then write the content, then copy in each Kit
+// piece the slides use (from the `kit/` folder beside `template`, so an
+// installed copy brings its own). Each top-level entry of `contentDir`
+// replaces the template's entry of the same name.
 export async function assemble(template, contentDir) {
   const dir = await tempDir('presentation')
   await cp(template, dir, { recursive: true })
@@ -74,7 +76,57 @@ export async function assemble(template, contentDir) {
       await cp(join(contentDir, name), join(dir, name), { recursive: true })
     }
   }
+  await copyKit(dir, join(template, '../kit'))
   return dir
+}
+
+// The Kit: optional pieces kept in the skill's `kit/` folder, laid out as a
+// Presentation is (`components/`, `layouts/`), so a piece is copied to the
+// same path. A component is used as a tag (`<Outline`), a layout by name
+// (`layout: takeaways`). A piece that imports a package names it in its
+// header comment, `Needs: <package>@<range>`.
+export const kitDir = join(skillDir, 'kit')
+
+export async function listKit(kit = kitDir) {
+  const files = (await listFiles(kit).catch(() => [])).filter((path) => /^(components|layouts)\/[^/]+\.vue$/.test(path))
+  return Promise.all(files.map(async (path) => {
+    const name = path.split('/').at(-1).slice(0, -4)
+    const source = await readFile(join(kit, path), 'utf8')
+    const header = /<!--([\s\S]*?)-->/.exec(source)?.[1] ?? ''
+    const needs = [...header.matchAll(/^\s*Needs:\s*(.+)$/gm)].flatMap(([, list]) => list.split(/[\s,]+/).filter(Boolean))
+    const kind = path.startsWith('layouts/') ? 'layout' : 'component'
+    const usedIn = (text) => kind === 'layout'
+      ? new RegExp(`^layout:\\s*${name}\\s*$`, 'm').test(text)
+      : new RegExp(`<${name}[\\s/>]`).test(text)
+    return { name, path, kind, needs, source, usedIn }
+  }))
+}
+
+// The text of every slide file of a Presentation: the entry and its sections.
+export async function slideText(dir) {
+  const pages = await listFiles(join(dir, 'pages')).catch(() => [])
+  const files = ['slides.md', ...pages.filter((path) => path.endsWith('.md')).map((path) => join('pages', path))]
+  return (await Promise.all(files.map((path) => readFile(join(dir, path), 'utf8')))).join('\n')
+}
+
+// Copies into the Presentation in `dir` each Kit piece its slides use, as the
+// Kit reference tells an agent to, and adds the packages the piece needs to
+// its dependencies (what `pnpm add` writes; `install()` then fetches them).
+export async function copyKit(dir, kit = kitDir) {
+  const text = await slideText(dir)
+  const used = (await listKit(kit)).filter((piece) => piece.usedIn(text))
+  for (const piece of used) await cp(join(kit, piece.path), join(dir, piece.path))
+  const needs = used.flatMap((piece) => piece.needs)
+  if (needs.length) {
+    const file = join(dir, 'package.json')
+    const pkg = JSON.parse(await readFile(file, 'utf8'))
+    for (const spec of needs) {
+      const at = spec.lastIndexOf('@')
+      pkg.dependencies[spec.slice(0, at)] = spec.slice(at + 1)
+    }
+    await writeFile(file, `${JSON.stringify(pkg, null, 2)}\n`)
+  }
+  return used
 }
 
 export async function install(dir) {
@@ -212,13 +264,18 @@ export async function openSlides(dir) {
   const browser = await chromium.launch()
   const page = await browser.newPage({ viewport: { width: 980, height: 552 }, colorScheme: 'light' })
 
+  // The dev server may reload the page, several times over a few seconds,
+  // while it optimises dependencies (a package a Kit piece imports, met for
+  // the first time), which ends an evaluation or a navigation with an error.
+  // Each is tried again, from the slide's address.
+  const open = (slide, click) => page.goto(`${url}/${slide}?clicks=${click}`).catch(() => {})
   async function settled(slide, click) {
-    for (let attempt = 0; attempt < 3; attempt++) {
+    for (let attempt = 0; attempt < 5; attempt++) {
       const result = await page.evaluate(settle, { slide, click, timeout: 30_000 })
+        .catch((error) => ({ ok: false, reason: error.message }))
       if (result.ok) return
-      // The dev server may reload the page while it optimises dependencies.
-      if (attempt === 2) throw new Error(result.reason)
-      await page.goto(`${url}/${slide}?clicks=${click}`)
+      if (attempt === 4) throw new Error(result.reason)
+      await open(slide, click)
     }
   }
   return {
@@ -228,7 +285,7 @@ export async function openSlides(dir) {
     slide: () => page.locator('.slidev-page-active'),
     settled,
     async show(slide, click = 0) {
-      await page.goto(`${url}/${slide}?clicks=${click}`)
+      await open(slide, click)
       await settled(slide, click)
     },
     async close() {
