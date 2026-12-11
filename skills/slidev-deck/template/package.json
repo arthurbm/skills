@@ -4,10 +4,14 @@
   "type": "module",
   "scripts": {
     "dev": "slidev",
-    "build": "slidev build"
+    "build": "slidev build",
+    "export": "slidev export --output exports/presentation.pdf"
   },
   "dependencies": {
     "@slidev/cli": "^53.2.1",
     "vue": "^3.5.33"
+  },
+  "devDependencies": {
+    "playwright-chromium": "^1.65.2"
   }
 }
