@@ -256,6 +256,21 @@ for (const theme of THEMES) {
       assert.ok(point.visible, `"${point.text}" is on screen`)
       assert.ok(point.size > body, `"${point.text}" (${point.size} px) is larger than body text (${body} px)`)
     }
+    const markers = await view.slide().locator('ol').evaluateAll((lists) => lists.map((ol) => getComputedStyle(ol).listStyleType))
+    for (const marker of markers) assert.notEqual(marker, 'none', 'a numbered list shows its numbers')
+
+    // What follows `::link::` sits beside the points, under the title, so the
+    // title keeps the slide's full width.
+    const boxes = await view.slide().evaluate((page) => {
+      const box = (el) => el?.getBoundingClientRect()
+      const link = [...page.querySelectorAll('a, svg')].find((el) => !el.closest('h1, li') && !el.closest('.slide-footer'))
+      return { title: box(page.querySelector('h1')), link: box(link), list: box(page.querySelector('ol, ul')) }
+    })
+    if (boxes.link) {
+      assert.ok(boxes.link.top >= boxes.title.bottom, 'the link sits under the title, not beside it')
+      assert.ok(boxes.title.right > boxes.link.left, 'the title spans the width above the link too')
+      assert.ok(boxes.link.left >= boxes.list.right, 'the link sits beside the points')
+    }
   })
 }
 

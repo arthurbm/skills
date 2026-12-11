@@ -53,6 +53,9 @@ defineProps({
 }
 
 .terminal__screen {
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
   margin: 0;
   padding: 16px 20px;
   overflow: visible;

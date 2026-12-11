@@ -24,8 +24,7 @@
   the slide is left up and anyone may look at it at any time.
 
   Optional CSS variables: --takeaways-size (the points, 1.2 times the text by
-  default), --takeaways-gap (between points), --takeaways-number-color,
-  --takeaways-number-opacity.
+  default), --takeaways-gap (between points), --takeaways-number-color.
 -->
 <template>
   <div class="slidev-layout takeaways">
@@ -35,48 +34,70 @@
 </template>
 
 <style scoped>
+/* The title takes the full width; the points and the link share the row
+   under it. The slot's own wrapper steps aside so its children sit on the
+   grid. */
 .slidev-layout.takeaways {
-  display: flex;
-  gap: 48px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr;
+  column-gap: 48px;
+  align-content: start;
   box-sizing: border-box;
   height: 100%;
 }
 
 .takeaways__main {
-  flex: 1;
-  min-width: 0;
+  display: contents;
 }
 
 .takeaways__main :slotted(h1) {
+  grid-column: 1 / -1;
   margin-top: 0;
 }
 
+.takeaways__main :slotted(:not(h1)) {
+  grid-column: 1;
+}
+
 .takeaways__main :slotted(:is(ol, ul)) {
-  display: flex;
-  flex-direction: column;
-  gap: var(--takeaways-gap, 16px);
-  margin: 1em 0 0;
+  display: block;
+  margin: 0.5em 0 0;
   padding-left: 1.4em;
   font-size: var(--takeaways-size, 1.2em);
   line-height: 1.3;
 }
 
+/* Numbers and bullets are set here: some themes' resets remove them. */
+.takeaways__main :slotted(ol) {
+  list-style: decimal;
+}
+
+.takeaways__main :slotted(ul) {
+  list-style: disc;
+}
+
 .takeaways__main :slotted(li) {
+  display: list-item;
   margin: 0;
   padding-left: 0.3em;
   font-size: inherit;
+  line-height: inherit;
+}
+
+.takeaways__main :slotted(li + li) {
+  margin-top: var(--takeaways-gap, 16px);
 }
 
 .takeaways__main :slotted(li)::marker {
   color: var(--takeaways-number-color, currentColor);
-  opacity: var(--takeaways-number-opacity, 0.75);
   font-variant-numeric: tabular-nums;
 }
 
 .takeaways__link {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  flex: none;
+  grid-column: 2;
+  grid-row: 2;
+  align-self: start;
+  margin-top: 0.5em;
 }
 </style>
