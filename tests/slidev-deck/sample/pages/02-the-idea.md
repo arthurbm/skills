@@ -117,6 +117,26 @@ Follow grace through the box: the key computes its own slot, no search. 60 secon
 -->
 
 ---
+
+# Timed on a laptop, the list slows a thousandfold and the hash table not at all
+
+<Terminal
+  command="python3 lookup.py"
+  :output="[
+    '    names        list  hash table',
+    '    1,000     12.0 µs     0.06 µs',
+    '   10,000    115.2 µs     0.05 µs',
+    '  100,000   1299.6 µs     0.06 µs',
+    '1,000,000  13132.4 µs     0.05 µs',
+  ]"
+  recorded="Saved from a run with Python 3.12, December 2026"
+/>
+
+<!--
+The backup for the live demo: run lookup.py if the laptop cooperates, show this if not. Read the bottom row. 60 seconds.
+-->
+
+---
 layout: statement
 ---
 

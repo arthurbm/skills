@@ -200,3 +200,28 @@ for (const theme of THEMES) {
     }
   })
 }
+
+// The lines a Terminal shows: each line's text and rendered width.
+function screenLines(screen) {
+  return [...screen.querySelectorAll('[data-line]')].map((line) => ({ text: line.textContent, width: line.getBoundingClientRect().width }))
+}
+
+for (const theme of THEMES) {
+  test(`under ${theme}, Terminal shows the command and its saved output line for line, in columns that stay aligned`, async () => {
+    const view = browsers[theme]
+    for (const slide of await slidesWith(dirs[theme], 'Terminal')) {
+      const command = /\scommand="([^"]+)"/.exec(slide.source.raw)?.[1]
+      const output = /:output="\[([\s\S]*?)\]"/.exec(slide.source.raw)?.[1]
+      assert.ok(command && output, `slide ${slide.index + 1} gives a command and its output`)
+      const expected = [...output.matchAll(/'((?:[^'\\]|\\.)*)'/g)].map(([, line]) => line)
+      await view.show(slide.index + 1)
+      const terminal = view.slide().getByRole('figure', { name: 'Terminal' })
+      const lines = await terminal.evaluate(screenLines)
+      assert.deepEqual(lines.map((line) => line.text), [`$ ${command}`, ...expected], `slide ${slide.index + 1}: the command, then the output exactly as saved`)
+      const perChar = lines.filter((line) => line.text.length).map((line) => line.width / line.text.length)
+      for (const [i, width] of perChar.entries()) {
+        assert.ok(Math.abs(width - perChar[0]) < 0.05, `slide ${slide.index + 1}: line ${i + 1} is set in the same fixed-width characters as the first`)
+      }
+    }
+  })
+}
