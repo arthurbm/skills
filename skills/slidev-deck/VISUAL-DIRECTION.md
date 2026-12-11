@@ -33,6 +33,7 @@ A **Preset** is a token file: the palette, the fonts and the stroke of figures, 
 | **Dark stage** | [`presets/dark-stage.css`](presets/dark-stage.css) | in a room with the lights down | Near-black, warm white text, one amber accent, Geist. Lets full-bleed photographs and figures carry the room. |
 | **Swiss** | [`presets/swiss.css`](presets/swiss.css) | in a room with the lights on, on a call, read alone | Pure white, black, one signal red, heavy grotesque titles set tight, aligned left with space. |
 | **Drafting board** | [`presets/drafting-board.css`](presets/drafting-board.css) | in a room with the lights on, on a call, read alone | Cool white under a faint grid, navy ink, one orange accent, condensed technical titles, thin strokes. |
+| **Whiteboard** | [`presets/whiteboard.css`](presets/whiteboard.css) | in a room with the lights on, on a call, read alone | White, marker black and blue, figures in an irregular marker stroke, text in a sans made for legibility. |
 
 **Applying one.** Copy its file over the Presentation's `styles/tokens.css`, then install each font package its `@import` lines name (`pnpm add @fontsource-variable/geist …`). Nothing else changes: slides, layouts and components read the tokens. The bare Preset is the template's own `styles/tokens.css`.
 

@@ -20,6 +20,7 @@ The Presets import fonts from [Fontsource](https://fontsource.org) packages, ins
 - **Dark stage**: Geist and Geist Mono, by Vercel.
 - **Swiss**: Inter and Inter Tight, by Rasmus Andersson; JetBrains Mono, by JetBrains.
 - **Drafting board**: IBM Plex Sans, IBM Plex Sans Condensed and IBM Plex Mono, by IBM.
+- **Whiteboard**: Atkinson Hyperlegible Next and Atkinson Hyperlegible Mono, by the Braille Institute of America.
 
 ## Pointed to, not copied
 
