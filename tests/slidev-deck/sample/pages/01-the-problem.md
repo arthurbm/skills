@@ -3,7 +3,7 @@
 A list of a million names takes up to a million comparisons to answer "is this name here?".
 
 <!--
-Start from the cost the audience already feels. 40 seconds.
+Start from the cost the audience already feels. 60 seconds.
 -->
 
 ---
@@ -15,5 +15,5 @@ source: Knuth, The Art of Computer Programming, vol. 3, §6.1
 Binary search halves the list at every step: a million names take about twenty comparisons.
 
 <!--
-Twenty is good, but it still grows. 40 seconds.
+Twenty is good, but it still grows. 60 seconds.
 -->

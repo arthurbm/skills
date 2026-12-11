@@ -25,7 +25,7 @@ The script (`scripts/measure.mjs`, from the template; its header lists every opt
 - **Browser.** It drives `agent-browser` when that is installed, and otherwise the Playwright browser that `slidev export` already needs (`playwright-chromium`, in the template's dev dependencies). Both run the same in-page checks and give the same findings; `--driver` picks one.
 - **pnpm 11** blocks Playwright's install script, then refuses every `pnpm run`, until it is allowed. The template's `pnpm-workspace.yaml` allows it; a Presentation inside a larger pnpm workspace needs the same `allowBuilds` entry in that workspace's file.
 - **A Presentation not made from the template** is measured the same way: copy `scripts/` from the template into it, and add `playwright-chromium` as a dev dependency when `agent-browser` is absent.
-- **Screenshots are off** unless `--shots` names a folder. Keep that folder out of the published site and out of the repository's history unless the presenter wants it there.
+- **Screenshots are off** unless `--shots` names a folder. Put them under `review/`, which the upload leaves out ([DELIVERY.md](DELIVERY.md)).
 
 ## What it reports
 
@@ -56,7 +56,7 @@ measure:
   footer: .slide-footer   # the footer element; false when there is none
 ```
 
-The floors are the defaults for a room nobody has measured. Raise them when the Setting calls for it; lower one only with its reason written in `PRESENTATION.md` among the departures, because a lower floor is a risk taken for the back row, and the presenter should be the one taking it.
+The defaults are the floors for a room nobody has measured. Set `floor` and `labelFloor` to the font floor agreed in `PRESENTATION.md`, which comes from the Setting ([SETTINGS.md](SETTINGS.md#font-floor)). A floor below the Setting's default carries its reason in that same field, because it is a risk taken for the back row, and the presenter should be the one taking it.
 
 The template's footer carries the class `.slide-footer`. A Presentation with another footer names its selector here, so the collision check finds it.
 
