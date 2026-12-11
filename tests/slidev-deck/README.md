@@ -24,7 +24,7 @@ What the apple-basic run proves: the layouts and components render, behave and m
 
 Bare and the dark stage Preset are measured clean and built by `presets.test.mjs` and `sample.test.mjs`; `structure.test.mjs` adds the apple-basic build and measurement and observes the components under all three.
 
-**Adding a component.** Put it in the template (or, for a Kit piece, copy it into the sample as an agent would), use it on a slide of the sample, and keep `sample/PRESENTATION.md`'s outline in step (its minutes must still add up to the Duration). From then on every run above covers it: it is measured under every Preset and apple-basic, and, if it sits in `components/` or `layouts/`, read against the theme-agnostic contract. What it does in the browser (its content, its clicks forward and back) gets a test of its own in `structure.test.mjs`, written against what the slide shows, under each of `THEMES`.
+**Adding a component.** Put it in the template (or, for a Kit piece, copy it into the sample as an agent would; `assemble()` replaces whole top-level entries, so a `sample/components/` folder would replace the template's components rather than add to them), use it on a slide of the sample, and keep `sample/PRESENTATION.md`'s outline in step (its minutes must still add up to the Duration). From then on every run above covers it: it is measured under every Preset and apple-basic, and, if it sits in `components/` or `layouts/`, read against the theme-agnostic contract. What it does in the browser (its content, its clicks forward and back) gets a test of its own in `structure.test.mjs`, written against what the slide shows, under each of `THEMES`.
 
 ## The defective content
 
