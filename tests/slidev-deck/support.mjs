@@ -267,14 +267,18 @@ export async function openSlides(dir) {
   // The dev server may reload the page, several times over a few seconds,
   // while it optimises dependencies (a package a Kit piece imports, met for
   // the first time), which ends an evaluation or a navigation with an error.
-  // Each is tried again, from the slide's address.
+  // Each is tried again, from the slide's address, after a pause and for up
+  // to a minute and a half: a fixed number of immediate retries can all be
+  // spent inside one burst of reloads.
   const open = (slide, click) => page.goto(`${url}/${slide}?clicks=${click}`).catch(() => {})
   async function settled(slide, click) {
-    for (let attempt = 0; attempt < 5; attempt++) {
+    const deadline = Date.now() + 90_000
+    for (;;) {
       const result = await page.evaluate(settle, { slide, click, timeout: 30_000 })
         .catch((error) => ({ ok: false, reason: error.message }))
       if (result.ok) return
-      if (attempt === 4) throw new Error(result.reason)
+      if (Date.now() > deadline) throw new Error(result.reason)
+      await new Promise((done) => setTimeout(done, 500))
       await open(slide, click)
     }
   }
