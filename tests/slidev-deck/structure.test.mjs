@@ -7,7 +7,7 @@ import { access, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 
-import { THEMES, assemble, install, loadSlides, openSlides, removeDir, sampleDir, templateDir, useTheme } from './support.mjs'
+import { THEMES, assemble, install, loadSlides, measure, openSlides, readPreset, removeDir, sampleDir, sh, templateDir, useTheme } from './support.mjs'
 
 // A section renamed in each copy, so the trail can only show it by reading the
 // Presentation it sits in.
@@ -202,5 +202,28 @@ for (const theme of THEMES) {
       const others = marks.filter((_, j) => j !== i)
       assert.ok(others.every((mark) => mark.look !== marks[i].look), `opener ${i + 1}: the current section looks different from the rest`)
     }
+  })
+}
+
+// The code theme is the template's, so it is checked where the template's
+// tokens are: under the Presets. apple-basic keeps Slidev's own code theme.
+for (const theme of THEMES.filter((theme) => theme !== 'apple-basic')) {
+  test(`under ${theme}, code takes its colours from the Preset's code tokens`, async () => {
+    const { tokens } = await readPreset(theme)
+    const { slides } = await loadSlides(dirs[theme])
+    const code = slides.find((slide) => /^```py$/m.test(slide.content))
+    assert.ok(code, 'the sample has a code block')
+    const view = browsers[theme]
+    await view.show(code.index + 1)
+    const colours = await view.slide().locator('pre').first().evaluate((pre) => {
+      const keyword = [...pre.querySelectorAll('span')].find((span) => span.textContent.trim() === 'def')
+      return { keyword: getComputedStyle(keyword).color, text: getComputedStyle(pre).color, background: getComputedStyle(pre).backgroundColor }
+    })
+    const rgb = (hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`
+    assert.deepEqual(colours, {
+      keyword: rgb(tokens['--color-code-keyword']),
+      text: rgb(tokens['--color-code-text']),
+      background: rgb(tokens['--color-code-background']),
+    })
   })
 }
