@@ -1,10 +1,11 @@
 <!--
   The footer of every slide: its section, its source when the frontmatter gives
-  one, and its number. Hidden on the cover and on any slide with `footer: false`.
+  one, and its number. Hidden on the cover, on section openers (their trail
+  already says where the slide is) and on any slide with `footer: false`.
   `section:` is set on the import in slides.md and reaches every slide of that file.
 -->
 <template>
-  <footer v-if="$frontmatter.layout !== 'cover' && $frontmatter.footer !== false" class="slide-footer">
+  <footer v-if="!['cover', 'section'].includes($frontmatter.layout) && $frontmatter.footer !== false" class="slide-footer">
     <span class="slide-footer__section">{{ $frontmatter.section }}</span>
     <span class="slide-footer__source">{{ $frontmatter.source }}</span>
     <span class="slide-footer__number">{{ $page }}</span>

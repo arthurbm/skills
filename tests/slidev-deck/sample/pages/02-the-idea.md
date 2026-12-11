@@ -1,3 +1,15 @@
+---
+layout: section
+---
+
+Compute where the key lives instead of searching for it.
+
+<!--
+The turn of the talk. 10 seconds.
+-->
+
+---
+
 # A hash turns the key into the place where it is stored
 
 ```py

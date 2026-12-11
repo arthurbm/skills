@@ -1,4 +1,14 @@
 ---
+layout: section
+---
+
+What a hash table pays for its speed, and how to keep it low.
+
+<!--
+Last section. 10 seconds.
+-->
+
+---
 source: Cormen et al., Introduction to Algorithms, 3rd ed., §11.4
 ---
 

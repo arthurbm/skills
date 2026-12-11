@@ -31,23 +31,26 @@ Arc: the cost the audience already pays, the idea that removes it, the cost that
 
 ### 1. The problem (2 min)
 
-1. Searching a list gets slower with every item added
-2. Sorting helps, but each lookup still grows with the list
+1. Section opener: Why looking up a name gets slower as the list grows
+2. Searching a list gets slower with every item added
+3. Sorting helps, but each lookup still grows with the list
 
 ### 2. The idea (3.5 min)
 
-1. A hash turns the key into the place where it is stored
-2. A hash sends each key straight to its own slot
-3. Lookup cost stays flat as the table grows
+1. Section opener: Compute where the key lives instead of searching for it
+2. A hash turns the key into the place where it is stored
+3. A hash sends each key straight to its own slot
+4. Lookup cost stays flat as the table grows
 
 ### 3. The cost (3 min)
 
-1. The load factor alone sets the cost of a lookup
-2. Past three quarters full, each lookup gets expensive fast
-3. Each probe steps to the next slot until it finds the key or a gap
-4. Growing the table before it fills keeps every lookup short
+1. Section opener: What a hash table pays for its speed, and how to keep it low
+2. The load factor alone sets the cost of a lookup
+3. Past three quarters full, each lookup gets expensive fast
+4. Each probe steps to the next slot until it finds the key or a gap
+5. Growing the table before it fills keeps every lookup short
 
-Cut first if time runs short: the second slide of section 1.
+Cut first if time runs short: the slide on sorting in section 1.
 
 ## Visual direction
 

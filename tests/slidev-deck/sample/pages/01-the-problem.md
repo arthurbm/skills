@@ -1,3 +1,15 @@
+---
+layout: section
+---
+
+Why looking up a name gets slower as the list grows.
+
+<!--
+Name the problem in one line. 10 seconds.
+-->
+
+---
+
 # Searching a list gets slower with every item added
 
 A list of a million names takes up to a million comparisons to answer "is this name here?".
