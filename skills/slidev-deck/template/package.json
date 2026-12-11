@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "slidev",
-    "build": "slidev build",
+    "build": "slidev build --without-notes",
     "export": "slidev export --output exports/presentation.pdf"
   },
   "dependencies": {
