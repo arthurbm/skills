@@ -3,7 +3,7 @@
 // themes the sample must work in (see THEMES in support.mjs).
 
 import assert from 'node:assert/strict'
-import { readFile, writeFile } from 'node:fs/promises'
+import { access, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 
@@ -39,7 +39,34 @@ async function sectionsOf(dir) {
   return { sections, openers }
 }
 
+// The slides that show an image file, split by whether the file is in the
+// Presentation's `public/` folder, where images are kept.
+async function imagesOf(dir) {
+  const { slides } = await loadSlides(dir)
+  const shown = []
+  const missing = []
+  for (const slide of slides.filter((slide) => slide.frontmatter.image)) {
+    const found = await access(join(dir, 'public', slide.frontmatter.image)).then(() => true, () => false)
+    ;(found ? shown : missing).push(slide)
+  }
+  return { shown, missing }
+}
+
 for (const theme of THEMES) {
+  test(`under ${theme}, a slide whose image is missing says so`, async () => {
+    const { missing } = await imagesOf(dirs[theme])
+    assert.ok(missing.length > 0, 'the sample has a slide whose image is missing')
+    const view = browsers[theme]
+    for (const slide of missing) {
+      await view.show(slide.index + 1)
+      const text = await view.slide().innerText()
+      assert.match(text, /missing/i, `slide ${slide.index + 1} says its image is missing`)
+      assert.ok(text.includes(slide.frontmatter.image), `slide ${slide.index + 1} names the missing file`)
+      const broken = await view.slide().locator('img').evaluateAll((imgs) => imgs.filter((img) => img.checkVisibility() && !img.naturalWidth).length)
+      assert.equal(broken, 0, `slide ${slide.index + 1} shows no broken image`)
+    }
+  })
+
   test(`under ${theme}, each section opener shows its number, its title and its place in the trail`, async () => {
     const { sections, openers } = await sectionsOf(dirs[theme])
     assert.ok(sections.includes(RENAMED[1].slice('section: '.length)), 'the renamed section is in the Presentation')

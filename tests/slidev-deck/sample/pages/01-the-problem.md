@@ -29,3 +29,15 @@ Binary search halves the list at every step: a million names take about twenty c
 <!--
 Twenty is good, but it still grows. 60 seconds.
 -->
+
+---
+layout: figure
+image: images/phone-book.jpg
+alt: A printed phone book open near the middle
+---
+
+A phone book is a sorted list: open it near the middle, then halve from there.
+
+<!--
+The photograph is not in the Presentation yet: this slide shows what a missing image looks like. 20 seconds.
+-->
