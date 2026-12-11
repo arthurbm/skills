@@ -17,8 +17,16 @@ before(async () => {
 
 after(() => Promise.all(Object.values(presentations).map(removeDir)))
 
+// Each Presentation is measured once per driver; later tests reuse the run.
+const runs = new Map()
+function measured(name, driver) {
+  const key = `${name}:${driver}`
+  if (!runs.has(key)) runs.set(key, measure(presentations[name], ['--driver', driver]))
+  return runs.get(key)
+}
+
 test('the sample measures clean at every slide and click with agent-browser', async () => {
-  const { code, report } = await measure(presentations.sample, ['--driver', 'agent-browser'])
+  const { code, report } = await measured('sample', 'agent-browser')
   assert.deepEqual(report.findings, [])
   assert.equal(code, 0)
   assert.equal(report.driver, 'agent-browser')
@@ -37,8 +45,18 @@ test('each deliberate defect is flagged once, and nothing else is', async () => 
     .map((slide) => ({ slide: slide.index + 1, click: slide.frontmatter.defectClick ?? 0, check: slide.frontmatter.defect }))
   assert.ok(expected.length >= 6, 'the defective content declares its defects')
 
-  const { code, report } = await measure(dir, ['--driver', 'agent-browser'])
+  const { code, report } = await measured('defects', 'agent-browser')
   const found = report.findings.map(({ slide, click, check }) => ({ slide, click, check }))
   assert.deepEqual(found, expected)
   assert.equal(code, 1)
+})
+
+test('the Playwright browser Slidev exports with gives the same findings as agent-browser', async () => {
+  for (const name of ['sample', 'defects']) {
+    const [primary, fallback] = await Promise.all([measured(name, 'agent-browser'), measured(name, 'playwright')])
+    assert.equal(fallback.report.driver, 'playwright')
+    assert.deepEqual(fallback.report.states, primary.report.states, `${name}: the same states are visited`)
+    assert.deepEqual(fallback.report.findings, primary.report.findings, `${name}: the same findings`)
+    assert.equal(fallback.code, primary.code)
+  }
 })
