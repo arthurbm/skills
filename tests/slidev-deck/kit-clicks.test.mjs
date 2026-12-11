@@ -46,26 +46,39 @@ function arrayProp(raw, name) {
   return list ? [...list.matchAll(/'((?:[^'\\]|\\.)*)'/g)].map(([, item]) => item.replace(/\\(.)/g, '$1')) : null
 }
 
+// Reads the slide with `read` once slide `n` is settled at `click`. `read`
+// gives null while the piece is not on the page: the dev server may reload
+// the page while it prepares a dependency met for the first time, and the
+// reading is then taken again once the slide is back.
+async function readAt(view, n, click, read) {
+  const deadline = Date.now() + 90_000
+  for (;;) {
+    await view.settled(n, click)
+    const reading = await read().catch(() => null)
+    if (reading) return reading
+    if (Date.now() > deadline) throw new Error(`slide ${n}, click ${click}: the piece never appeared`)
+    await new Promise((done) => setTimeout(done, 500))
+  }
+}
+
 // Reads the slide with `read` at every click of slide `n`: going forward one
 // click at a time, coming back, and opened at each click. Asserts the three
 // readings agree and returns them, one per click.
 async function atEveryClick(view, n, read) {
   await view.show(n, 0)
   const total = await view.page.evaluate(() => window.__slidev__.nav.clicksTotal)
-  const forward = [await read()]
+  const forward = [await readAt(view, n, 0, read)]
   for (let click = 1; click <= total; click++) {
     await view.page.keyboard.press('ArrowRight')
-    await view.settled(n, click)
-    forward[click] = await read()
+    forward[click] = await readAt(view, n, click, read)
   }
   for (let click = total - 1; click >= 0; click--) {
     await view.page.keyboard.press('ArrowLeft')
-    await view.settled(n, click)
-    assert.deepEqual(await read(), forward[click], `slide ${n}, click ${click}: the same coming back as going forward`)
+    assert.deepEqual(await readAt(view, n, click, read), forward[click], `slide ${n}, click ${click}: the same coming back as going forward`)
   }
   for (let click = 0; click <= total; click++) {
     await view.show(n, click)
-    assert.deepEqual(await read(), forward[click], `slide ${n}, click ${click}: the same opened there as reached by clicking`)
+    assert.deepEqual(await readAt(view, n, click, read), forward[click], `slide ${n}, click ${click}: the same opened there as reached by clicking`)
   }
   return forward
 }
@@ -80,6 +93,7 @@ for (const theme of THEMES) {
       assert.ok(question && answer, `slide ${n} gives Predict a question and an answer`)
       const readings = await atEveryClick(view, n, () => view.slide().evaluate((page, { question, answer }) => {
         const predict = page.querySelector('[aria-label="Prediction"]')
+        if (!predict) return null
         const answerEl = [...predict.querySelectorAll('*')].find((el) => el.textContent.trim() === answer)
         return {
           title: page.querySelector('h1')?.innerText ?? '',
@@ -96,6 +110,46 @@ for (const theme of THEMES) {
       const last = readings.at(-1)
       assert.ok(last.answerShown && last.text.includes(answer), `slide ${n}: the answer is on screen after its click`)
       assert.ok(last.question, `slide ${n}: the question stays beside its answer`)
+    }
+  })
+}
+
+// The line numbers a highlight range names (`3-4`, `1,3-5`, `*`), out of `count` lines.
+function rangeLines(range, count) {
+  if (range === '*' || range === 'all') return Array.from({ length: count }, (_, i) => i + 1)
+  return range.split(',').flatMap((part) => {
+    const [from, to = from] = part.split('-').map(Number)
+    return Array.from({ length: to - from + 1 }, (_, i) => from + i)
+  })
+}
+
+for (const theme of THEMES) {
+  test(`under ${theme}, CodeWalk explains the lines highlighted at every click, forward and back`, async () => {
+    const view = browsers[theme]
+    for (const slide of await slidesWith(dirs[theme], 'CodeWalk')) {
+      const n = slide.index + 1
+      const ranges = /^```\w*\s*\{([^}]+)\}/m.exec(slide.source.raw)?.[1].split('|').map((range) => range.trim())
+      const steps = arrayProp(slide.source.raw, 'steps')
+      assert.ok(ranges?.length >= 2, `slide ${n} walks through its code in highlighted ranges`)
+      assert.equal(steps?.length, ranges.length, `slide ${n} gives one explanation per range`)
+      const readings = await atEveryClick(view, n, () => view.slide().evaluate((page) => {
+        const lines = [...page.querySelectorAll('.slidev-code .line')]
+        const walk = page.querySelector('[aria-label="Explanation"]')
+        if (!walk || !lines.length) return null
+        return {
+          count: lines.length,
+          highlighted: lines.flatMap((line, i) => line.classList.contains('highlighted') || line.classList.contains('slidev-code-highlighted') ? [i + 1] : []),
+          explanation: walk.innerText.replace(/\s+/g, ' ').trim(),
+        }
+      }))
+      const seen = new Set()
+      for (const [click, reading] of readings.entries()) {
+        const step = ranges.findIndex((range) => rangeLines(range, reading.count).join() === reading.highlighted.join())
+        assert.ok(step >= 0, `slide ${n}, click ${click}: lines ${reading.highlighted} are one of the ranges`)
+        assert.equal(reading.explanation, steps[step], `slide ${n}, click ${click}: the explanation is the one for lines ${ranges[step]}`)
+        seen.add(step)
+      }
+      assert.equal(seen.size, ranges.length, `slide ${n}: every range is reached by a click`)
     }
   })
 }

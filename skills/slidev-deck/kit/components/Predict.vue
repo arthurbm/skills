@@ -6,7 +6,7 @@
 
   <Predict
     question="And a hash table of a million names, against one of a thousand?"
-    answer="No longer: 0.06 µs a lookup at a thousand names, 0.05 µs at a million."
+    answer="No longer: 0.06 µs a lookup at a thousand, 0.05 µs at a million."
   />
 
   The answer takes one click, counted in the slide's order like a `v-click`;
@@ -15,8 +15,8 @@
   is kept, so nothing moves when it appears. Keep the answer out of the
   slide's title and out of anything shown before the click.
 
-  Optional CSS variables: --predict-question-size (the question, 1.15em by
-  default), --predict-mark (the bar beside the answer, Slidev's primary colour
+  Optional CSS variables: --predict-size (the question and the answer,
+  1.15em of the text around them by default), --predict-mark (the bar beside the answer, Slidev's primary colour
   by default), --predict-duration (the answer's entrance, 250ms by default).
 -->
 <script setup>
@@ -56,11 +56,11 @@ const revealed = computed(() => !info.value || info.value.isActive.value)
 .predict {
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   margin: 1.25em 0 0;
+  font-size: var(--predict-size, 1.15em);
 }
 
 .predict__question {
   margin: 0;
-  font-size: var(--predict-question-size, 1.15em);
   line-height: 1.3;
 }
 

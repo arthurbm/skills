@@ -117,6 +117,13 @@ Walk grace along the table, one slot per click.
 
 # Each probe steps to the next slot until it finds the key or a gap
 
+<CodeWalk :steps="[
+  'Takes the table and the key to look for.',
+  'Starts at the slot the key hashes to.',
+  'Moves one slot on, wrapping round at the end, while the slot holds another key.',
+  'Returns the key, or None when it stops at a gap: the key is not in the table.',
+]">
+
 ```py {1|2|3-4|5}
 def find(table, key):
     i = slot(key, len(table))
@@ -124,6 +131,8 @@ def find(table, key):
         i = (i + 1) % len(table)
     return table[i]
 ```
+
+</CodeWalk>
 
 <!--
 One click per line group: the start slot, the walk, the answer. 60 seconds.

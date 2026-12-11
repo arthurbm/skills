@@ -42,7 +42,7 @@ Arc: the cost the audience already pays, the idea that removes it, the cost that
 1. Section opener: Compute where the key lives instead of searching for it
 2. A hash turns the key into the place where it is stored
 3. A hash sends each key straight to its own slot
-4. Searching a list of a million names takes a thousand times longer than a list of a thousand (the room guesses the hash table's time before the demo, Predict)
+4. The list takes a thousand times longer at a million names (the room guesses the hash table's time before the demo, Predict)
 5. Timed on a laptop, the list slows a thousandfold and the hash table not at all (live demo, with its saved output as the backup, Terminal)
 6. Lookup cost stays flat as the table grows
 

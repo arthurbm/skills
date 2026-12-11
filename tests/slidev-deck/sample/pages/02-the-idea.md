@@ -118,11 +118,11 @@ Follow grace through the box: the key computes its own slot, no search. 60 secon
 
 ---
 
-# Searching a list of a million names takes a thousand times longer than a list of a thousand
+# The list takes a thousand times longer at a million names
 
 <Predict
   question="And a hash table of a million names, against one of a thousand?"
-  answer="No longer: 0.06 µs a lookup at a thousand names, 0.05 µs at a million."
+  answer="No longer: 0.06 µs a lookup at a thousand, 0.05 µs at a million."
 />
 
 <!--
