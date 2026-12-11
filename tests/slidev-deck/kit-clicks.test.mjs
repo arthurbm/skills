@@ -110,8 +110,35 @@ for (const theme of THEMES) {
       const last = readings.at(-1)
       assert.ok(last.answerShown && last.text.includes(answer), `slide ${n}: the answer is on screen after its click`)
       assert.ok(last.question, `slide ${n}: the question stays beside its answer`)
+      assert.equal(await answerFlashes(view, n, answer), false, `slide ${n}: the answer is not on screen for a single frame while the slide opens`)
     }
   })
+}
+
+// Opens slide `n` at its first click in a fresh tab, the way a presenter
+// jumping to it does, and watches every frame from the first one: whether the
+// answer is on screen in any of them, even while it fades.
+async function answerFlashes(view, n, answer) {
+  const page = await view.page.context().browser().newPage({ viewport: { width: 980, height: 552 } })
+  try {
+    await page.addInitScript(({ n, answer }) => {
+      localStorage.setItem('slidev-sync-directions', JSON.stringify({ viewerSend: false, viewerReceive: false, presenterSend: false, presenterReceive: false }))
+      window.answerSeen = false
+      const look = () => {
+        for (const el of document.querySelectorAll(`.slidev-page-${n} [aria-label="Prediction"] *`)) {
+          if (el.textContent.trim() === answer && el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) window.answerSeen = true
+        }
+        requestAnimationFrame(look)
+      }
+      requestAnimationFrame(look)
+    }, { n, answer })
+    await page.goto(`${view.url}/${n}?clicks=0`)
+    await page.locator(`.slidev-page-${n} [aria-label="Prediction"]`).waitFor({ timeout: 60_000 })
+    await page.waitForTimeout(1500)
+    return await page.evaluate(() => window.answerSeen)
+  } finally {
+    await page.close()
+  }
 }
 
 // The line numbers a highlight range names (`3-4`, `1,3-5`, `*`), out of `count` lines.

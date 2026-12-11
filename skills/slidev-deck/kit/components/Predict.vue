@@ -31,18 +31,18 @@ const props = defineProps({
 
 // The answer's click, registered with the slide like Slidev's own `v-click`,
 // so the slide counts it and the state follows the click count: the same
-// forward, back, or opened at that click. With no click context (a context
-// without clicks, such as an overview thumbnail), the answer shows.
+// forward, back, or opened at that click. Until the slide has mounted the
+// answer stays hidden; with no click to wait for (no click context, or
+// `at="false"`), it shows.
 const { $clicksContext: clicks } = useSlideContext()
 const id = Symbol('predict')
-const info = shallowRef(null)
+const info = shallowRef()
 onMounted(() => {
-  if (!clicks) return
-  info.value = clicks.calculateSince(props.at, 1)
+  info.value = clicks?.calculateSince(props.at, 1) ?? null
   if (info.value) clicks.register(id, info.value)
 })
 onUnmounted(() => clicks?.unregister(id))
-const revealed = computed(() => !info.value || info.value.isActive.value)
+const revealed = computed(() => info.value === null || Boolean(info.value?.isActive.value))
 </script>
 
 <template>
