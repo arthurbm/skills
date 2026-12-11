@@ -67,6 +67,22 @@ for (const theme of THEMES) {
     }
   })
 
+  test(`under ${theme}, a full figure's image fills the slide from edge to edge`, async () => {
+    const { shown } = await imagesOf(dirs[theme])
+    assert.ok(shown.some((slide) => slide.frontmatter.layout === 'figure'), 'the sample has a full figure with its image')
+    const view = browsers[theme]
+    for (const slide of shown.filter((slide) => slide.frontmatter.layout === 'figure')) {
+      await view.show(slide.index + 1)
+      const [image] = await view.slide().locator('img').evaluateAll((imgs) => imgs.filter((img) => img.checkVisibility()).map((img) => {
+        const box = img.getBoundingClientRect()
+        const page = img.closest('.slidev-page').getBoundingClientRect()
+        return { loaded: img.naturalWidth > 0, left: box.left - page.left, right: page.right - box.right, top: box.top - page.top }
+      }))
+      assert.ok(image?.loaded, `slide ${slide.index + 1} shows its image`)
+      assert.deepEqual([image.left, image.right, image.top].map(Math.round), [0, 0, 0], `slide ${slide.index + 1}: the image reaches the slide's edges`)
+    }
+  })
+
   test(`under ${theme}, each section opener shows its number, its title and its place in the trail`, async () => {
     const { sections, openers } = await sectionsOf(dirs[theme])
     assert.ok(sections.includes(RENAMED[1].slice('section: '.length)), 'the renamed section is in the Presentation')

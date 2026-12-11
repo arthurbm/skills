@@ -5,7 +5,7 @@
 - **Setting**: In a room, not yet known: a classroom with a projector.
 - **Audience**: Second-year computing students who know lists and sorting and have not met hashing. Nobody is asked to answer aloud.
 - **Thesis**: A hash table answers "is this key here?" in about the same time whether it holds a hundred keys or a million.
-- **Duration**: 9.5 min of slides, no questions; no date, this is the skill's sample.
+- **Duration**: 10 min of slides, no questions; no date, this is the skill's sample.
 - **Confidence in the subject**: Sure of the material.
 - **Speaker notes**: Short prompts, with the time of each slide.
 - **Animation level**: Essential.
@@ -43,13 +43,14 @@ Arc: the cost the audience already pays, the idea that removes it, the cost that
 3. A hash sends each key straight to its own slot
 4. Lookup cost stays flat as the table grows
 
-### 3. The cost (3 min)
+### 3. The cost (3.5 min)
 
 1. Section opener: What a hash table pays for its speed, and how to keep it low
 2. The load factor alone sets the cost of a lookup
-3. Past three quarters full, each lookup gets expensive fast
-4. Each probe steps to the next slot until it finds the key or a gap
-5. Growing the table before it fills keeps every lookup short
+3. Full figure: the cost curve, flat until half full and steep past three quarters
+4. Past three quarters full, each lookup gets expensive fast
+5. Each probe steps to the next slot until it finds the key or a gap
+6. Growing the table before it fills keeps every lookup short
 
 Cut first if time runs short: the slide on sorting in section 1.
 

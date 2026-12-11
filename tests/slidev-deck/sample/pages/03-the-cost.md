@@ -27,6 +27,19 @@ The formula is the whole argument: cost depends on alpha, not on n. 60 seconds.
 -->
 
 ---
+layout: figure
+image: images/probes-curve.svg
+alt: Probes for a missing key against the load factor, flat until half full and steep past three quarters
+source: Cormen et al., Introduction to Algorithms, 3rd ed., §11.4
+---
+
+Probes for a missing key, 1 / (1 − α): flat until the table is half full, steep past three quarters.
+
+<!--
+Let the curve land before the numbers. 30 seconds.
+-->
+
+---
 source: Cormen et al., Introduction to Algorithms, 3rd ed., §11.4
 ---
 
