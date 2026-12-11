@@ -32,19 +32,20 @@ const props = defineProps({
 
 // The changes' clicks, registered with the slide like Slidev's own
 // `v-switch`, so the item shown follows the click count: the same forward,
-// back, or opened at that click. With no click context, the last item shows.
+// back, or opened at that click. Until the slide has mounted the first item
+// shows; with no click context, the last.
 const { $clicksContext: clicks } = useSlideContext()
 const id = Symbol('swap')
-const info = shallowRef(null)
+const info = shallowRef()
 onMounted(() => {
-  if (!clicks || props.items.length < 2) return
-  info.value = clicks.calculateSince(props.at, props.items.length - 1)
+  info.value = clicks && props.items.length > 1 ? clicks.calculateSince(props.at, props.items.length - 1) : null
   if (info.value) clicks.register(id, info.value)
 })
 onUnmounted(() => clicks?.unregister(id))
 const shown = computed(() => {
   const last = props.items.length - 1
-  if (!info.value) return last
+  if (info.value === undefined) return 0
+  if (info.value === null) return last
   return Math.max(0, Math.min(info.value.currentOffset.value + 1, last))
 })
 </script>

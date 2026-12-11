@@ -27,9 +27,9 @@
   and moves under the code when less than --code-walk-width is left.
 
   Optional CSS variables: --code-walk-width (the narrowest the explanation
-  is set beside the code, 10em by default), --code-walk-mark (the bar beside the explanation, Slidev's
-  primary colour by default), --code-walk-duration (the change, 200ms by
-  default).
+  is set beside the code, 10em by default), --code-walk-mark (the bar beside
+  the explanation, Slidev's primary colour by default), --code-walk-duration
+  (the change, 200ms by default).
 -->
 <script setup>
 import { useSlideContext } from '@slidev/client'
@@ -44,7 +44,8 @@ const props = defineProps({
 // before the block, so the clicks counted when it mounts are those before the
 // block, and the ones counted when the walk mounts include the block's own.
 // The block shows its first range until the click after `before`, then one
-// range per click: the explanation follows the same count.
+// range per click: the explanation follows the same count. Until the slide
+// has mounted the first explanation shows; with no click context, the last.
 const { $clicksContext: clicks, $clicks } = useSlideContext()
 let before = null
 const Start = defineComponent({
@@ -53,9 +54,12 @@ const Start = defineComponent({
     return () => null
   },
 })
-const span = shallowRef(null)
+const span = shallowRef()
 onMounted(() => {
-  if (!clicks || before === null) return
+  if (!clicks || before === null) {
+    span.value = null
+    return
+  }
   const size = clicks.currentOffset - before
   if (size + 1 !== props.steps.length) {
     console.warn(`[CodeWalk] the code block has ${size + 1} ranges and the walk ${props.steps.length} explanations`)
@@ -64,7 +68,8 @@ onMounted(() => {
 })
 const step = computed(() => {
   const last = props.steps.length - 1
-  if (!span.value) return last
+  if (span.value === undefined) return 0
+  if (span.value === null) return last
   return Math.max(0, Math.min($clicks.value - span.value.before, span.value.size, last))
 })
 </script>
