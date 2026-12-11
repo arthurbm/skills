@@ -8,15 +8,27 @@
 export async function settle({ slide, click, timeout }) {
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
   const deadline = Date.now() + timeout
-  // A slide whose component is still loading shows Slidev's spinner in its place.
   const ready = () => {
     const nav = window.__slidev__?.nav
-    const page = document.querySelector(`.slidev-page-${slide}.slidev-page-active`)
     return nav && nav.currentSlideNo === slide && nav.clicks === Math.min(click, nav.clicksTotal)
-      && page && !page.querySelector('.slidev-slide-loading')
+      && document.querySelector(`.slidev-page-${slide}.slidev-page-active`)
   }
   while (!ready()) {
     if (Date.now() > deadline) return { ok: false, reason: `slide ${slide} did not open at click ${click}` }
+    await sleep(50)
+  }
+  // Slidev loads each slide's component on demand: for 300 ms nothing is in its
+  // place, then a loading placeholder. The slide is loaded once its layout's
+  // root (.slidev-layout, which every layout carries by convention) is there,
+  // or, for a layout without it, once no placeholder has shown for 600 ms.
+  const opened = Date.now()
+  const loaded = () => {
+    const page = document.querySelector(`.slidev-page-${slide}.slidev-page-active`)
+    return page && !page.querySelector('.slidev-slide-loading')
+      && (page.querySelector('.slidev-layout') || Date.now() - opened > 600)
+  }
+  while (!loaded()) {
+    if (Date.now() > deadline) return { ok: false, reason: `slide ${slide} did not load at click ${click}` }
     await sleep(50)
   }
   await Promise.all([...document.fonts].map((face) => face.status === 'unloaded' ? face.load().catch(() => {}) : null))

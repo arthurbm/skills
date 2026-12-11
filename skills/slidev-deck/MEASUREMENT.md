@@ -20,7 +20,7 @@ pnpm measure                         # measure only
 pnpm measure --shots review/shots    # also one screenshot per slide, at its final click
 ```
 
-The script (`scripts/measure.mjs`, from the template; its header lists every option) starts Slidev's dev server, opens each slide fresh at each click, waits for fonts, images and transitions to settle, measures, and stops the server. It prints one line per finding and exits 0 when clean, 1 when it found something, 2 when it could not measure. `--json` gives the same report as JSON.
+The script (`scripts/measure.mjs`, from the template; its header lists every option) starts Slidev's dev server, opens each slide fresh at each click, waits for the slide to load and for fonts, images and transitions to settle, measures, and stops the server. It prints one line per finding and exits 0 when clean, 1 when it found something, 2 when it could not measure. `--json` gives the same report as JSON.
 
 - **Browser.** It drives `agent-browser` when that is installed, and otherwise the Playwright browser that `slidev export` already needs (`playwright-chromium`, in the template's dev dependencies). Both run the same in-page checks and give the same findings; `--driver` picks one.
 - **pnpm 11** blocks Playwright's install script, then refuses every `pnpm run`, until it is allowed. The template's `pnpm-workspace.yaml` allows it; a Presentation inside a larger pnpm workspace needs the same `allowBuilds` entry in that workspace's file.
