@@ -15,6 +15,7 @@ export const repoRoot = resolve(fileURLToPath(import.meta.url), '../../..')
 export const skillDir = join(repoRoot, 'skills/slidev-deck')
 export const templateDir = join(skillDir, 'template')
 export const sampleDir = join(repoRoot, 'tests/slidev-deck/sample')
+export const defectsDir = join(repoRoot, 'tests/slidev-deck/defects')
 
 // Pinned so a new CLI release cannot change what the install check observes.
 const SKILLS_CLI = 'skills@1.10.1'
@@ -86,4 +87,24 @@ export async function loadSlides(installedDir, dir = installedDir) {
   const fromCli = createRequire(fromProject.resolve('@slidev/cli/package.json'))
   const { load } = await import(pathToFileURL(fromCli.resolve('@slidev/parser/fs')).href)
   return load({ userRoot: dir, roots: [dir] }, join(dir, 'slides.md'))
+}
+
+// Runs the Presentation's measurement script in `dir`, as an agent would, and
+// returns its exit code and its JSON report.
+export async function measure(dir, args = []) {
+  const result = await run('node', ['scripts/measure.mjs', '--json', ...args], {
+    cwd: dir,
+    maxBuffer: 64 * 1024 * 1024,
+    env: { ...process.env, AGENT_BROWSER_ARGS: '--no-sandbox' },
+  }).then(
+    ({ stdout, stderr }) => ({ code: 0, stdout, stderr }),
+    (error) => ({ code: error.code, stdout: error.stdout, stderr: error.stderr }),
+  )
+  let report
+  try {
+    report = JSON.parse(result.stdout)
+  } catch {
+    throw new Error(`measure gave no report (exit ${result.code})\n--- stdout ---\n${result.stdout}\n--- stderr ---\n${result.stderr}`)
+  }
+  return { code: result.code, report }
 }

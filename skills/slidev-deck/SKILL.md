@@ -39,7 +39,7 @@ Phases whose reference is marked _not written yet_ have none in this version of 
 3. **Visual direction.** Agree the look on three real slides (a cover, a content slide, a figure) before the rest are written. _Done when_ the presenter approves those three slides. Reference: _not written yet_.
 4. **Scaffold.** Start a new Presentation from the template, as in [Scaffolding](#scaffolding). _Done when_ the scaffolded Presentation builds.
 5. **Slides.** Write section by section, one section file at a time, to the house rules. _Done when_ every slide of the outline exists with its speaker notes. Reference: [HOUSE-RULES.md](HOUSE-RULES.md).
-6. **Measurement** (mandatory). Measure every slide at every click before calling anything done; a build that passes proves only that it builds. _Done when_ the measurement is clean and the final state of each slide has been looked at. Reference: _not written yet_.
+6. **Measurement** (mandatory). Measure every slide at every click before calling anything done; a build that passes proves only that it builds. _Done when_ the measurement is clean and the final state of each slide has been looked at. Reference: [MEASUREMENT.md](MEASUREMENT.md).
 7. **Delivery and the day.** Export, publish and prepare the day it is presented; offer a fact check and a rehearsal guide, and run each only on a yes. _Done when_ the backup PDF matches the last change and the presenter knows how the slides will be controlled. Reference: [DELIVERY.md](DELIVERY.md).
 
 Two references serve every phase that writes slides: [MOTION.md](MOTION.md) before anything on a slide moves, and for figures and diagrams; [TRAPS.md](TRAPS.md) before writing slides or styles, and whenever Slidev does something unexpected.
@@ -63,3 +63,5 @@ What the template fixes, and why:
 - **`twoslash: false`.** Type-checked code samples break the build with some TypeScript versions and are rarely worth the risk on a slide.
 - **Delivery.** The `build` script leaves the speaker notes out, `export` writes the backup PDF to `exports/`, and `vercel.json` with `.vercelignore` is a worked hosting example; [DELIVERY.md](DELIVERY.md) says why, and what to change for another host.
 - **`canvasWidth: 980`.** Font sizes in this skill are measured on this canvas; changing it changes every floor.
+- **The measurement script** (`scripts/measure.mjs`, run with `pnpm measure`), with `playwright-chromium` for the browser it drives when `agent-browser` is absent. It is the gate in [MEASUREMENT.md](MEASUREMENT.md).
+- **A high-contrast code theme** (`setup/shiki.ts`). Slidev's default puts some code tokens below the contrast threshold on a light slide.

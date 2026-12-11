@@ -24,3 +24,8 @@ section: The problem
 src: ./pages/02-the-idea.md
 section: The idea
 ---
+
+---
+src: ./pages/03-the-cost.md
+section: The cost
+---

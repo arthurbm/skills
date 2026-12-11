@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "slidev",
     "build": "slidev build --without-notes",
-    "export": "slidev export --output exports/presentation.pdf"
+    "export": "slidev export --output exports/presentation.pdf",
+    "measure": "node scripts/measure.mjs"
   },
   "dependencies": {
     "@slidev/cli": "^53.2.1",
