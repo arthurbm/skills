@@ -3,7 +3,7 @@
 // themes the sample must work in (see THEMES in support.mjs).
 
 import assert from 'node:assert/strict'
-import { access, readFile, writeFile } from 'node:fs/promises'
+import { access, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 
@@ -52,6 +52,30 @@ async function imagesOf(dir) {
   return { shown, missing }
 }
 
+// The template's own layouts, by name.
+const LAYOUTS = ['cover', 'figure', 'section', 'statement']
+
+test('the template ships the four layouts and the sample uses each', async () => {
+  const files = (await readdir(join(templateDir, 'layouts'))).filter((file) => file.endsWith('.vue')).map((file) => file.slice(0, -4))
+  assert.deepEqual(files.toSorted(), LAYOUTS)
+  const { slides } = await loadSlides(dirs.bare)
+  const used = new Set(slides.map((slide) => slide.frontmatter.layout))
+  for (const layout of LAYOUTS) assert.ok(used.has(layout), `the sample uses the ${layout} layout`)
+})
+
+// Where the largest text of the slide on screen sits, and how large it is.
+function headline(page) {
+  const slide = page.getBoundingClientRect()
+  const heading = page.querySelector('h1')
+  const box = heading.getBoundingClientRect()
+  return {
+    size: parseFloat(getComputedStyle(heading).fontSize),
+    middle: (box.top + box.bottom) / 2 - slide.top,
+    height: slide.height,
+    footer: Boolean(page.querySelector('.slide-footer')?.checkVisibility()),
+  }
+}
+
 // Every element on the slide on screen: its class and how it looks once
 // nothing moves.
 function look(page) {
@@ -96,6 +120,29 @@ for (const theme of THEMES) {
     for (let click = 0; click <= total; click++) {
       await view.show(n, click)
       assert.deepEqual(await view.slide().evaluate(look), forward[click], `click ${click}, opened there`)
+    }
+  })
+
+  test(`under ${theme}, the cover and the statement stand apart from a content slide`, async () => {
+    const { slides } = await loadSlides(dirs[theme])
+    const view = browsers[theme]
+    const at = async (slide) => {
+      await view.show(slide.index + 1)
+      return view.slide().evaluate(headline)
+    }
+    const content = await at(slides.find((slide) => !slide.frontmatter.layout && /^# /m.test(slide.content)))
+    const cover = await at(slides[0])
+    assert.equal(slides[0].frontmatter.layout, 'cover')
+    assert.ok(cover.size > content.size, `the cover's title (${cover.size} px) is larger than a content slide's (${content.size} px)`)
+    assert.ok(Math.abs(cover.middle - cover.height / 2) < cover.height / 6, 'the cover\'s title sits in the middle of the slide')
+    assert.ok(!cover.footer, 'the cover has no footer')
+
+    const statements = slides.filter((slide) => slide.frontmatter.layout === 'statement')
+    assert.ok(statements.length > 0, 'the sample has a statement')
+    for (const slide of statements) {
+      const statement = await at(slide)
+      assert.ok(statement.size > content.size, `slide ${slide.index + 1}: the statement (${statement.size} px) is larger than a content slide's title (${content.size} px)`)
+      assert.ok(Math.abs(statement.middle - statement.height / 2) < statement.height / 6, `slide ${slide.index + 1}: the statement sits in the middle of the slide`)
     }
   })
 

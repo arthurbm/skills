@@ -5,7 +5,8 @@
   on the slide appears under the name, as one line that frames the section.
 
   Optional CSS variables: --slide-section-title-size, --slide-section-number-size,
-  --slide-section-number-opacity, and the trail's own (see SectionTrail.vue).
+  --slide-section-number-color, --slide-section-number-opacity, and the
+  trail's own (see SectionTrail.vue).
 -->
 <script setup>
 import SectionTrail, { useSections } from '../components/SectionTrail.vue'
@@ -41,15 +42,16 @@ const { current, number } = useSections()
 
 .section__number {
   margin: 0 0 0.25em;
-  font-size: var(--slide-section-number-size, 1.5em);
+  font-size: var(--slide-section-number-size, 36px);
   line-height: 1;
   font-variant-numeric: tabular-nums;
+  color: var(--slide-section-number-color, currentColor);
   opacity: var(--slide-section-number-opacity, 0.6);
 }
 
 .section__title {
   margin: 0;
-  font-size: var(--slide-section-title-size, 2.5em);
+  font-size: var(--slide-section-title-size, 56px);
   line-height: 1.1;
   text-wrap: balance;
 }

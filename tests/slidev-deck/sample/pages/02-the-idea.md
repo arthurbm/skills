@@ -114,6 +114,8 @@ Follow grace through the box: the key computes its own slot, no search. 60 secon
 -->
 
 ---
+layout: statement
+---
 
 # Lookup cost stays flat as the table grows
 
