@@ -154,3 +154,21 @@ One click per line group: the start slot, the walk, the answer. 60 seconds.
 <!--
 The second line rises into place at the click. 40 seconds.
 -->
+
+---
+layout: takeaways
+---
+
+# A hash table finds a key in the same time at any size, while it stays half empty
+
+1. The key computes its own slot, so nothing is searched.
+2. The cost of a lookup follows the load factor, not the number of keys.
+3. Grow the table before it is half full.
+
+::link::
+
+<QrLink url="https://en.wikipedia.org/wiki/Hash_table" />
+
+<!--
+Leave this up for questions; the code leads to further reading. 30 seconds.
+-->

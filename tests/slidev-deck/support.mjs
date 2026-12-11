@@ -264,13 +264,18 @@ export async function openSlides(dir) {
   const browser = await chromium.launch()
   const page = await browser.newPage({ viewport: { width: 980, height: 552 }, colorScheme: 'light' })
 
+  // The dev server may reload the page, several times over a few seconds,
+  // while it optimises dependencies (a package a Kit piece imports, met for
+  // the first time), which ends an evaluation or a navigation with an error.
+  // Each is tried again, from the slide's address.
+  const open = (slide, click) => page.goto(`${url}/${slide}?clicks=${click}`).catch(() => {})
   async function settled(slide, click) {
-    for (let attempt = 0; attempt < 3; attempt++) {
+    for (let attempt = 0; attempt < 5; attempt++) {
       const result = await page.evaluate(settle, { slide, click, timeout: 30_000 })
+        .catch((error) => ({ ok: false, reason: error.message }))
       if (result.ok) return
-      // The dev server may reload the page while it optimises dependencies.
-      if (attempt === 2) throw new Error(result.reason)
-      await page.goto(`${url}/${slide}?clicks=${click}`)
+      if (attempt === 4) throw new Error(result.reason)
+      await open(slide, click)
     }
   }
   return {
@@ -280,7 +285,7 @@ export async function openSlides(dir) {
     slide: () => page.locator('.slidev-page-active'),
     settled,
     async show(slide, click = 0) {
-      await page.goto(`${url}/${slide}?clicks=${click}`)
+      await open(slide, click)
       await settled(slide, click)
     },
     async close() {

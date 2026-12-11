@@ -12,7 +12,10 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 
-import { THEMES, assemble, install, listFiles, listKit, loadSlides, openSlides, removeDir, sampleDir, skillDir, slideText, templateDir, useTheme } from './support.mjs'
+import { THEMES, assemble, install, listFiles, listKit, loadSlides, openSlides, removeDir, sampleDir, sh, skillDir, slideText, tempDir, templateDir, useTheme } from './support.mjs'
+
+// A real QR decoder, pinned, to read the codes the way a phone's reader does.
+const DECODER = 'jsqr@1.4.0'
 
 // A section renamed in each copy, so a piece that lists the sections can only
 // show it by reading the Presentation it sits in.
@@ -20,12 +23,15 @@ const RENAMED = ['section: The idea', 'section: The idea, renamed in this copy']
 
 let pieces
 let scaffold
+let decoder
 const dirs = {}
 const browsers = {}
 
 before(async () => {
   pieces = await listKit()
   scaffold = await assemble(templateDir)
+  decoder = await tempDir('decoder')
+  await sh('npm', ['install', '--no-save', '--no-audit', '--no-fund', '--prefix', decoder, DECODER], decoder)
   await Promise.all(THEMES.map(async (theme) => {
     const dir = dirs[theme] = await assemble(templateDir, sampleDir)
     const entry = join(dir, 'slides.md')
@@ -38,7 +44,7 @@ before(async () => {
 
 after(async () => {
   await Promise.all(Object.values(browsers).map((browser) => browser.close()))
-  await Promise.all([scaffold, ...Object.values(dirs)].filter(Boolean).map(removeDir))
+  await Promise.all([scaffold, decoder, ...Object.values(dirs)].filter(Boolean).map(removeDir))
 })
 
 // The slides of the Presentation in `dir` that use the piece, as Slidev reads them.
@@ -222,6 +228,81 @@ for (const theme of THEMES) {
       for (const [i, width] of perChar.entries()) {
         assert.ok(Math.abs(width - perChar[0]) < 0.05, `slide ${slide.index + 1}: line ${i + 1} is set in the same fixed-width characters as the first`)
       }
+    }
+  })
+}
+
+for (const theme of THEMES) {
+  test(`under ${theme}, the takeaways layout closes the Presentation with every point on screen at once, larger than body text`, async () => {
+    const { slides } = await loadSlides(dirs[theme])
+    const closing = await slidesWith(dirs[theme], 'takeaways')
+    assert.deepEqual(closing.map((slide) => slide.index), [slides.length - 1], 'the takeaways slide is the last one, the one left up during questions')
+    const view = browsers[theme]
+    const content = slides.find((slide) => !slide.frontmatter.layout && /^[A-Z][^\n<]+$/m.test(slide.content.replace(/^#.*$/m, '')))
+    await view.show(content.index + 1)
+    const body = await view.slide().locator('p').first().evaluate((p) => parseFloat(getComputedStyle(p).fontSize))
+
+    const [slide] = closing
+    await view.show(slide.index + 1)
+    assert.equal(await view.page.evaluate(() => window.__slidev__.nav.clicksTotal), 0, 'nothing waits for a click: every point is there when the slide arrives')
+    await assert.doesNotReject(view.slide().getByRole('heading', { level: 1 }).waitFor({ timeout: 2000 }), 'the slide has its title')
+    const points = await view.slide().getByRole('listitem').evaluateAll((lis) => lis.map((li) => ({
+      text: li.innerText.trim(),
+      size: parseFloat(getComputedStyle(li).fontSize),
+      visible: li.checkVisibility({ opacityProperty: true }),
+    })))
+    assert.ok(points.length >= 2, 'the slide lists its points')
+    for (const point of points) {
+      assert.ok(point.visible, `"${point.text}" is on screen`)
+      assert.ok(point.size > body, `"${point.text}" (${point.size} px) is larger than body text (${body} px)`)
+    }
+  })
+}
+
+// Reads a QR code from a PNG of it, in the page, with the decoder loaded
+// there. Like many phone readers, it does not try the code inverted (light
+// modules on dark), so a code drawn in the slide's own colours on a dark
+// slide does not pass.
+async function decodeQr(page, png) {
+  return page.evaluate(async (b64) => {
+    const image = new Image()
+    image.src = `data:image/png;base64,${b64}`
+    await image.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = image.width
+    canvas.height = image.height
+    const context = canvas.getContext('2d')
+    context.drawImage(image, 0, 0)
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height)
+    return window.jsQR(data, canvas.width, canvas.height, { inversionAttempts: 'dontInvert' })?.data ?? null
+  }, png.toString('base64'))
+}
+
+for (const theme of THEMES) {
+  test(`under ${theme}, QrLink shows a code a reader decodes to its address, and the address as a link, with no request off this machine`, async () => {
+    const view = browsers[theme]
+    for (const slide of await slidesWith(dirs[theme], 'QrLink')) {
+      const url = /<QrLink[^>]*\surl="([^"]+)"/.exec(slide.source.raw)?.[1]
+      assert.ok(url, `slide ${slide.index + 1} gives QrLink its address`)
+      const offline = []
+      const record = (request) => { if (!/^(https?|wss?):\/\/(localhost|127\.0\.0\.1)[:/]/.test(request.url()) && !/^(data|blob):/.test(request.url())) offline.push(request.url()) }
+      view.page.on('request', record)
+      try {
+        await view.show(slide.index + 1)
+      } finally {
+        view.page.off('request', record)
+      }
+      assert.deepEqual(offline, [], `slide ${slide.index + 1}: nothing is fetched from off this machine`)
+
+      const code = view.slide().getByRole('img', { name: `QR code for ${url}` })
+      await view.page.addScriptTag({ path: join(decoder, 'node_modules/jsqr/dist/jsQR.js') })
+      assert.equal(await decodeQr(view.page, await code.screenshot()), url, `slide ${slide.index + 1}: the code reads as the address`)
+
+      const link = view.slide().getByRole('link')
+      assert.equal(await link.count(), 1, `slide ${slide.index + 1}: the address is shown as one link`)
+      assert.equal(await link.getAttribute('href'), url, `slide ${slide.index + 1}: the link goes to the address`)
+      const text = (await link.innerText()).replace(/\s+/g, '')
+      assert.ok(text.length > 0 && url.endsWith(text), `slide ${slide.index + 1}: the link reads as the address, "${text}"`)
     }
   })
 }
