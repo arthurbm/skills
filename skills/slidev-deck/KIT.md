@@ -2,7 +2,7 @@
 
 Ready pieces for slide shapes that recur from one Presentation to the next: an agenda, a comparison, a sequence in time, a demo's saved output, a closing slide, a link to take away. Each lives in this skill's [`kit/`](kit/) folder and enters a Presentation only when one of its slides has that shape, so a Presentation holds only the pieces it uses.
 
-The Kit is an offer. When a slide's content already has a piece's shape, the piece saves rebuilding it and has already been measured under three themes. When the content has a shape of its own, write the slide by hand: bending an argument to fit a piece costs more than the piece saves. A Presentation that uses no piece at all is a normal Presentation.
+The Kit is an offer, and any slide may ignore it. When a slide's content already has a piece's shape, the piece saves rebuilding it and has already been measured under three themes. When the content has a shape of its own, write the slide by hand: bending an argument to fit a piece costs more than the piece saves. A Presentation that uses no piece at all is a normal Presentation.
 
 ## Taking a piece
 
