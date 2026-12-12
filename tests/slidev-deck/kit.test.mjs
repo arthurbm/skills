@@ -181,13 +181,24 @@ for (const theme of THEMES) {
       const whens = [...slide.source.raw.matchAll(/when:\s*'([^']+)'/g)].map(([, when]) => when)
       assert.ok(whens.length >= 3, `slide ${slide.index + 1} has events to set in order`)
       await view.show(slide.index + 1)
-      const items = await view.slide().getByRole('list', { name: 'Timeline' }).evaluate(itemBoxes)
+      const timeline = view.slide().getByRole('list', { name: 'Timeline' })
+      const items = await timeline.evaluate(itemBoxes)
       assert.equal(items.length, whens.length, `slide ${slide.index + 1}: one item per event`)
       items.forEach((item, i) => {
         assert.ok(item.text.startsWith(whens[i]), `slide ${slide.index + 1}: item ${i + 1} opens with its date, ${whens[i]}`)
         if (i === 0) return
         assert.ok(item.left >= items[i - 1].right, `slide ${slide.index + 1}: item ${i + 1} sits right of item ${i}, clear of it`)
       })
+      const clear = await timeline.evaluate((el) => {
+        el.style.width = '420px'
+        el.querySelector('.timeline__when').textContent = 'December 2026'
+        const range = document.createRange()
+        range.selectNodeContents(el.querySelector('.timeline__when'))
+        const lines = [...el.querySelectorAll('.timeline__line')].map((line) => line.getBoundingClientRect().top)
+        return range.getClientRects().length >= 2 && lines.length === el.children.length
+          && lines.every((top) => top === lines[0] && top > range.getBoundingClientRect().bottom)
+      })
+      assert.ok(clear, 'the line clears a date that wraps')
     }
   })
 }

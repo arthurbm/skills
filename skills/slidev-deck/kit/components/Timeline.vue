@@ -28,6 +28,7 @@ defineProps({
   <ol class="timeline" :aria-label="label" :style="{ gridTemplateColumns: `repeat(${events.length}, minmax(0, 1fr))` }">
     <li v-for="(event, i) in events" :key="i" class="timeline__event">
       <span class="timeline__when">{{ event.when }}</span>
+      <span class="timeline__line" aria-hidden="true" />
       <span class="timeline__what">{{ event.what }}</span>
     </li>
   </ol>
@@ -38,7 +39,7 @@ defineProps({
   --timeline-dot: 14px;
   position: relative;
   display: grid;
-  gap: var(--timeline-gap, 32px);
+  column-gap: var(--timeline-gap, 32px);
   margin: 1em 0 0;
   padding: 0;
   list-style: none;
@@ -46,21 +47,23 @@ defineProps({
   line-height: 1.3;
 }
 
-/* The line runs through the dots, from the first event to the edge. */
-.timeline::before {
-  content: '';
-  position: absolute;
-  top: calc(1.3em + 12px + var(--timeline-dot) / 2 - 1px);
-  left: 0;
-  right: 0;
+/* All dates share the first row, even when one wraps. */
+.timeline__line {
+  position: relative;
   height: 2px;
+  margin: calc(12px + var(--timeline-dot) / 2 - 1px) 0;
   background: var(--timeline-line, color-mix(in srgb, currentColor 40%, transparent));
+}
+
+.timeline__event:not(:last-child) .timeline__line {
+  margin-right: calc(-1 * var(--timeline-gap, 32px));
 }
 
 .timeline__event {
   position: relative;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-row: 1 / 4;
+  grid-template-rows: subgrid;
   margin: 0;
   padding: 0;
   min-width: 0;
@@ -73,15 +76,15 @@ defineProps({
 .timeline__when {
   font-weight: 650;
   font-variant-numeric: tabular-nums;
-  padding-bottom: calc(24px + var(--timeline-dot));
+  overflow-wrap: anywhere;
 }
 
 /* The dot of each event, on the line, under its date. */
-.timeline__when::after {
+.timeline__line::before {
   content: '';
   position: absolute;
-  top: calc(1.3em + 12px);
-  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
   width: var(--timeline-dot);
   height: var(--timeline-dot);
   border-radius: 50%;
