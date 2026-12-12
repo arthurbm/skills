@@ -64,3 +64,4 @@ What the template fixes, and why:
 - **`canvasWidth: 980`.** Font sizes in this skill are measured on this canvas; changing it changes every floor.
 - **The measurement script** (`scripts/measure.mjs`, run with `pnpm measure`), with `playwright-chromium` for the browser it drives when `agent-browser` is absent. It is the gate in [MEASUREMENT.md](MEASUREMENT.md).
 - **A code theme that follows the tokens** (`setup/shiki.ts`). Code takes its colours from the Preset's `--color-code-*` tokens, so it stays above the contrast threshold on a light slide or a dark one; Slidev's default puts some code tokens below it.
+- **Math that can name its terms** (`setup/katex.ts`). It trusts KaTeX's `\htmlClass` and nothing else, so a term inside a formula can carry a class a slide points at (the Kit's `Connect` links a term to a line of code this way).

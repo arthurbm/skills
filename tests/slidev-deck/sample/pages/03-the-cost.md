@@ -84,6 +84,70 @@ The formula is the whole argument: cost depends on alpha, not on n. 60 seconds.
 -->
 
 ---
+clicks: 1
+source: Cormen et al., Introduction to Algorithms, 3rd ed., §11.4
+---
+
+# At nine tenths full, the bound comes to ten probes
+
+<Flip :step="$clicks" class="bound">
+<div data-flip class="bound__general">
+
+$$
+\frac{1}{1 - \alpha}
+$$
+
+</div>
+<div data-flip class="bound__instance">
+
+$$
+\frac{1}{1 - 0.9} = 10
+$$
+
+</div>
+</Flip>
+
+<style>
+/* The general bound fills the slide, then steps aside for its instance. */
+.bound {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  justify-items: center;
+  height: 300px;
+}
+.bound__general,
+.bound__instance {
+  grid-row: 1;
+  width: fit-content;
+}
+.bound__general {
+  grid-column: 1 / 3;
+  font-size: 64px;
+}
+.bound[data-step="1"] .bound__general {
+  grid-column: 1;
+  font-size: 32px;
+}
+.bound__instance {
+  grid-column: 2;
+  display: none;
+  font-size: 48px;
+}
+.bound[data-step="1"] .bound__instance {
+  display: block;
+}
+</style>
+
+<!--
+The bound for any table, then for this one.
+
+[click] Put in nine tenths: ten probes.
+
+40 seconds.
+-->
+
+---
 layout: figure
 image: images/probes-curve.svg
 alt: Probes for a missing key against the load factor, flat until half full and steep past three quarters
@@ -344,6 +408,40 @@ def find(table, key):
 
 <!--
 One click per line group: the start slot, the walk, the answer. 60 seconds.
+-->
+
+---
+clicks: 3
+source: Cormen et al., Introduction to Algorithms, 3rd ed., §11.4
+---
+
+# Each term of the probing formula is a line of the lookup
+
+$$
+h(k, i) = (\htmlClass{probe-hash}{h'(k)} + \htmlClass{probe-count}{i}) \htmlClass{probe-wrap}{\bmod m}
+$$
+
+```py
+def find(table, key):
+    start = hash(key)
+    for i in range(len(table)):
+        j = (start + i) % len(table)
+        if table[j] in (None, key):
+            return table[j]
+```
+
+<Connect :step="$clicks" :links="[['.probe-hash', '.line:nth-of-type(2)', 'bottom', 'right'], ['.probe-count', '.line:nth-of-type(3)', 'bottom', 'right'], ['.probe-wrap', '.line:nth-of-type(4)', 'bottom', 'right']]" />
+
+<!--
+The formula from the textbook, and the same lookup written to follow it.
+
+[click] h-prime of k is the hash the walk starts from.
+
+[click] i counts the probes, one more each time round the loop.
+
+[click] And the modulo wraps the walk round the end of the table.
+
+60 seconds.
 -->
 
 ---
