@@ -17,7 +17,9 @@
   step 1. At each click every element marked `data-flip` moves from where it
   was to where the new step puts it, growing or shrinking on the way; one that
   was not shown fades in once the others have moved. Pass the click count as
-  `step` and set `clicks:` in the slide's frontmatter to the last step.
+  `step`. The layout holds at step 1 by default. For more positions set
+  `:last="2"` to the final layout step and give the slide at least that many
+  clicks. Mark HTML boxes, wrapping an SVG in one to give it a layout width.
 
   Each element ends exactly in its place for the step, with no transform
   left (the editable PowerPoint export keeps it as an element, not a
@@ -36,9 +38,10 @@ import { useNav, useSlideContext } from '@slidev/client'
 
 const props = defineProps({
   step: { type: Number, default: 0 },
+  last: { type: Number, default: 1 },
 })
 
-const at = computed(() => Math.max(0, Math.floor(props.step)))
+const at = computed(() => Math.max(0, Math.min(props.last, Math.floor(props.step))))
 
 const { $renderContext } = useSlideContext()
 const { isPrintMode } = useNav()

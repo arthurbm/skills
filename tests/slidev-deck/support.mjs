@@ -224,6 +224,13 @@ async function startServer(dir) {
   // loading can discover a new dependency mid-click and reload every tab.
   const config = { optimizeDeps: { entries: ['components/*.vue', 'layouts/*.vue'] } }
   await writeFile(join(dir, 'vite.config.mjs'), `export default ${JSON.stringify(config)}\n`, { flag: 'wx' })
+  // The default PDF exporter mounts all slides together. Slidev omits
+  // that route in dev, so expose its own print page on the shared server.
+  await writeFile(join(dir, 'setup/routes.ts'), `
+export default routes => import.meta.env.DEV && !routes.some(route => route.path === '/print')
+  ? [...routes, { name: 'print', path: '/print', component: () => import('@slidev/client/pages/print.vue') }]
+  : routes
+`, { flag: 'wx' })
   const port = await freePort()
   const { child, done, stop } = start(join(dir, 'node_modules/.bin/slidev'), ['--port', String(port), '--open', 'false'], dir)
   const url = `http://localhost:${port}`

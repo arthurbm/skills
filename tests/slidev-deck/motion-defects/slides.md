@@ -37,3 +37,27 @@ motionDefect: print
 # A piece that animates in as it appears
 
 <Late />
+
+---
+motionCase: placement
+clicks: 3
+---
+
+<Flip :step="$clicks" :last="1" class="example">
+<div data-flip>Second position</div>
+</Flip>
+
+<style>
+.example:not([data-step="1"]) > div { display: none; }
+</style>
+
+<CodeWalk :steps="['First line', 'Second line']">
+
+```py {1|2}{at:2}
+x = 1
+print(x)
+```
+
+</CodeWalk>
+
+<p v-click="3">After both pieces</p>

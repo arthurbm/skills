@@ -16,7 +16,7 @@ import { cp, readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 
-import { THEMES, assemble, install, listKit, loadSlides, measure, openSlides, repoRoot, skillDir, templateDir } from './support.mjs'
+import { THEMES, assemble, copyKit, install, listKit, loadSlides, measure, openSlides, repoRoot, skillDir, templateDir } from './support.mjs'
 import { underThemes } from './sample.mjs'
 
 const MOTION_DEFECTS = join(repoRoot, 'tests/slidev-deck/motion-defects')
@@ -36,6 +36,7 @@ before(async () => {
   for (const file of await readdir(join(MOTION_DEFECTS, 'components'))) {
     await cp(join(MOTION_DEFECTS, 'components', file), join(defects, 'components', file))
   }
+  await copyKit(defects)
   await install(defects)
   defectsView = await openSlides(defects)
 })
@@ -229,18 +230,19 @@ async function withReducedMotion(view, run) {
 
 // --- Rule 2: a still frame that reads alone, in print ---------------------------
 
-// Opens slide `n` as `slidev export --per-slide` does, in print mode, and
-// takes what it shows as soon as the export would print it: once the network
-// is idle and the slide has loaded, without waiting for anything to move.
-// Returns every difference from the slide's final state, `expected`, and
-// anything still moving then.
+// Match the template's export, with every slide laid out in the same document.
+async function openPrint(view) {
+  await view.page.goto(`${view.url}/print?print=true`, { waitUntil: 'networkidle', timeout: 90_000 })
+  await view.page.locator('.print-slide-container .slidev-layout').first().waitFor()
+  await view.page.locator('.slidev-slide-loading').first().waitFor({ state: 'detached' })
+  await view.page.evaluate(() => document.fonts.ready)
+}
+
 async function inPrint(view, n, expected) {
   const problems = []
-  await view.page.goto(`${view.url}/${n}?print=true`, { waitUntil: 'networkidle' })
-  await view.page.locator('.slidev-page-active .slidev-slide-loading').waitFor({ state: 'detached' })
-  await view.page.locator('.slidev-page-active .slidev-layout').waitFor()
-  const printed = await view.slide().evaluate(look)
-  const moving = await view.page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running')
+  const page = view.page.locator(`.print-slide-container .slidev-page-${n}`)
+  const printed = await page.evaluate(look)
+  const moving = await page.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === 'running')
     .map((a) => `${a.effect?.target?.tagName?.toLowerCase()}.${a.effect?.target?.getAttribute?.('class') ?? ''}`))
   for (const target of moving) problems.push(`${target} is still moving when the page is printed`)
   const found = difference(expected, printed.map((line, i) => (expected[i]?.endsWith(' loops') ? expected[i] : line)))
@@ -289,7 +291,7 @@ test('the motion checks flag each piece that breaks a rule, and only the rule it
     const found = {
       'forward-back': await forwardAndBack(defectsView, n),
       'reduced-motion': await withReducedMotion(defectsView, () => underReducedMotion(defectsView, n, expected)),
-      print: await inPrint(defectsView, n, expected.at(-1)),
+      print: await openPrint(defectsView).then(() => inPrint(defectsView, n, expected.at(-1))),
     }
     for (const [check, problems] of Object.entries(found)) {
       if (check === slide.frontmatter.motionDefect) assert.ok(problems.length > 0, `slide ${n}: ${check} flags nothing`)
@@ -367,10 +369,27 @@ for (const theme of THEMES) {
 
 const printRuns = underEveryTheme(async (theme) => {
   const view = browsers[theme]
-  const found = []
+  const expected = new Map()
   for (const slide of await motionSlides(dirs[theme])) {
-    const expected = (await settledStates(view, slide.number)).at(-1)
-    found.push({ slide: `slide ${slide.number}`, problems: await inPrint(view, slide.number, expected) })
+    await view.show(slide.number, 999)
+    expected.set(slide.number, await view.slide().evaluate(look))
+  }
+  const { slides } = await loadSlides(dirs[theme])
+  const content = new Map()
+  for (const { index, source } of slides) {
+    if (!/<(Predict|Swap|CodeWalk)\b/.test(source.raw)) continue
+    await view.show(index + 1, 999)
+    content.set(index + 1, await view.slide().locator('.predict, .swap, .code-walk__notes').allInnerTexts())
+  }
+  await openPrint(view)
+  const found = []
+  for (const [n, state] of expected) {
+    found.push({ slide: `slide ${n}`, problems: await inPrint(view, n, state) })
+  }
+  for (const [n, text] of content) {
+    assert.ok(text.length)
+    const page = view.page.locator(`.print-slide-container .slidev-page-${n}`)
+    assert.deepEqual(await page.locator('.predict, .swap, .code-walk__notes').allInnerTexts(), text, `printed slide ${n}`)
   }
   return found
 })
@@ -824,7 +843,7 @@ const backdropRuns = underEveryTheme(async (theme) => {
     assert.deepEqual(reduced.states, [], `slide ${n}: with reduced motion requested, the lines have no animation`)
     assert.ok(!reduced.moved, `slide ${n}: with reduced motion requested, the lines are still`)
 
-    await view.page.goto(`${view.url}/${n}?print=true`, { waitUntil: 'networkidle' })
+    await openPrint(view)
     const printed = await lines()
     assert.ok(printed.count > 0 && printed.states.length === 0 && !printed.moved, `slide ${n}: in print the lines are still`)
   }
@@ -833,3 +852,23 @@ const backdropRuns = underEveryTheme(async (theme) => {
 for (const theme of THEMES) {
   test(`under ${theme}, Backdrop sits only on a cover or a section opener, drifts while its slide is shown, and is still everywhere else`, () => backdropRuns(theme))
 }
+
+test('a later click keeps Flip in place and CodeWalk follows an absolute range, including in print', async () => {
+  const view = defectsView
+  const n = (await loadSlides(defects)).slides.find((slide) => slide.frontmatter.motionCase === 'placement').index + 1
+  const check = async (slide, click) => {
+    assert.equal(await slide.getByText('Second position').isVisible(), click >= 1)
+    assert.equal(await slide.locator('.code-walk__notes').innerText(), click >= 2 ? 'Second line' : 'First line')
+  }
+  await view.show(n)
+  await check(view.slide(), 0)
+  let previous = 0
+  for (const click of [1, 2, 3, 2, 1]) {
+    await view.page.keyboard.press(click > previous ? 'ArrowRight' : 'ArrowLeft')
+    await view.settled(n, click)
+    previous = click
+    await check(view.slide(), click)
+  }
+  await openPrint(view)
+  await check(view.page.locator(`.print-slide-container .slidev-page-${n}`), 3)
+})

@@ -238,7 +238,7 @@ $$
 </style>
 ```
 
-The slide lays out every step in its own style, keyed on the `data-step` the piece carries on its root; the piece moves each element marked `data-flip` from where it was seen to where the new step lays it out, and fades in one that was not shown, after the others have moved. Each ends in its place with no transform left, so the editable PowerPoint export keeps it as an element. Give a moved element a box that hugs its content (`width: fit-content`): its shape then stays the same and only its size changes, where a box that changes shape is stretched on the way. Keep the piece's own box one size at every step (a fixed `height`), since what sits outside it is laid out by the slide and would jump. Leave a blank line after each opening tag and before each closing one around math, so it is read as Markdown. A change of content rather than place, one formula rewritten into another, is Slidev's Magic Move for code, or two states and a click for math.
+Use `data-flip` on an HTML box that hugs its contents, wrapping an SVG if needed. The browser needs that box to convert the move from screen pixels to slide pixels. The layout holds at step 1 unless `:last` names a later step, so other clicks can follow it. Keep the outer height fixed so content below stays put. A change of content rather than place, one formula rewritten into another, is Slidev's Magic Move for code, or two states and a click for math.
 
 ### `Zoom`
 

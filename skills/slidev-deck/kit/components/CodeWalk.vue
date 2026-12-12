@@ -39,38 +39,26 @@ const props = defineProps({
   steps: { type: Array, required: true },
 })
 
-// The code block registers its clicks with the slide when it mounts; so does
-// every other click on the slide, in the slide's order. `Start` mounts just
-// before the block, so the clicks counted when it mounts are those before the
-// block, and the ones counted when the walk mounts include the block's own.
-// The block shows its first range until the click after `before`, then one
-// range per click: the explanation follows the same count. Until the slide
-// has mounted the first explanation shows; with no click context, the last.
+// Slidev registers the last click of each block even when an absolute
+// placement contributes nothing to the relative click count. Capture the
+// registration between the start of our slot and the end of its mount.
 const { $clicksContext: clicks, $clicks } = useSlideContext()
-let before = null
+let earlier
 const Start = defineComponent({
   setup() {
-    onMounted(() => { before = clicks?.currentOffset ?? null })
+    onMounted(() => { earlier = new Set(clicks?.maxMap.keys()) })
     return () => null
   },
 })
-const span = shallowRef()
+const end = shallowRef()
 onMounted(() => {
-  if (!clicks || before === null) {
-    span.value = null
-    return
-  }
-  const size = clicks.currentOffset - before
-  if (size + 1 !== props.steps.length) {
-    console.warn(`[CodeWalk] the code block has ${size + 1} ranges and the walk ${props.steps.length} explanations`)
-  }
-  span.value = { before, size }
+  end.value = [...(clicks?.maxMap ?? [])].find(([id]) => !earlier.has(id))?.[1] ?? null
 })
 const step = computed(() => {
   const last = props.steps.length - 1
-  if (span.value === undefined) return 0
-  if (span.value === null) return last
-  return Math.max(0, Math.min($clicks.value - span.value.before, span.value.size, last))
+  if (end.value === undefined) return 0
+  if (end.value === null) return last
+  return Math.max(0, Math.min(last + $clicks.value - end.value, last))
 })
 </script>
 
