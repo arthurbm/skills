@@ -91,12 +91,16 @@ test('every link in the installed skill\'s Markdown leads somewhere', async () =
   const pages = (await listFiles(installed)).filter((path) => path.endsWith('.md') && !path.startsWith('template/'))
   for (const page of pages) {
     const text = await readFile(join(installed, page), 'utf8')
-    const anchors = [...text.matchAll(/^#+\s+(.+)$/gm)].map(([, heading]) => slug(heading))
     for (const [, target] of text.matchAll(/\]\(([^)\s]+)\)/g)) {
       if (/^[a-z]+:/.test(target)) continue
       const [path, anchor] = target.split('#')
-      if (path) await access(join(installed, dirname(page), path)).catch(() => assert.fail(`${page} links to missing ${target}`))
-      else assert.ok(anchors.includes(anchor), `${page} links to missing heading #${anchor}`)
+      const destination = path ? join(installed, dirname(page), path) : join(installed, page)
+      await access(destination).catch(() => assert.fail(`${page} links to missing ${target}`))
+      if (anchor) {
+        const markdown = path ? await readFile(destination, 'utf8') : text
+        const headings = [...markdown.matchAll(/^#+[ \t]+(.+)$/gm)].map(([, heading]) => slug(heading))
+        assert.ok(headings.includes(anchor), `${page} links to missing heading ${target}`)
+      }
     }
   }
 })
