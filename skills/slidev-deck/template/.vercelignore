@@ -9,6 +9,9 @@ dist
 exports
 /*.pdf
 
+# Extracts used to write the slides.
+sources
+
 # Review material: screenshots, measurement reports, fact check, rehearsal guide.
 review
 
