@@ -142,8 +142,12 @@ function measure() {
     const stop = end(boxB, sides.includes(toSide) ? toSide : sideB, false)
     const [[x0, y0], [nx0, ny0]] = [start.point, start.normal]
     const [[x3, y3], [nx3, ny3]] = [stop.point, stop.normal]
-    const reach = Math.max(24, Math.hypot(x3 - x0, y3 - y0) * 0.45)
-    const d = `M${x0} ${y0} C${round(x0 + nx0 * reach)} ${round(y0 + ny0 * reach)} ${round(x3 + nx3 * reach)} ${round(y3 + ny3 * reach)} ${x3} ${y3}`
+    // Each end leaves along its side for as far as the other end lies in
+    // that direction, so the curve turns at the corner between them and never
+    // runs past the other end into what lies beyond it.
+    const reach0 = Math.max(16, Math.abs((x3 - x0) * nx0 + (y3 - y0) * ny0))
+    const reach3 = Math.max(16, Math.abs((x0 - x3) * nx3 + (y0 - y3) * ny3))
+    const d = `M${x0} ${y0} C${round(x0 + nx0 * reach0)} ${round(y0 + ny0 * reach0)} ${round(x3 + nx3 * reach3)} ${round(y3 + ny3 * reach3)} ${x3} ${y3}`
     return { d, from: start.mark, to: stop.mark }
   })
   if (JSON.stringify(next) !== JSON.stringify(drawn.value)) drawn.value = next
