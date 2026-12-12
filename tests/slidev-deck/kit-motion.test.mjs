@@ -16,7 +16,8 @@ import { cp, readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 
-import { THEMES, assemble, install, listKit, loadSlides, measure, openSlides, removeDir, repoRoot, sampleDir, skillDir, templateDir, useTheme } from './support.mjs'
+import { THEMES, assemble, install, listKit, loadSlides, measure, openSlides, repoRoot, skillDir, templateDir } from './support.mjs'
+import { underThemes } from './sample.mjs'
 
 const MOTION_DEFECTS = join(repoRoot, 'tests/slidev-deck/motion-defects')
 
@@ -24,36 +25,22 @@ let pieces
 let motion
 let defects
 let defectsView
-const dirs = {}
-const browsers = {}
+const { dirs, browsers } = underThemes()
 
 before(async () => {
   pieces = await listKit()
   motion = pieces.filter((piece) => piece.motion)
-  await Promise.all([
-    ...THEMES.map(async (theme) => {
-      const dir = dirs[theme] = await assemble(templateDir, sampleDir)
-      await install(dir)
-      await useTheme(dir, theme)
-    }),
-    (async () => {
-      // The pieces that break the rules join the template's own components.
-      defects = await assemble(templateDir)
-      await cp(join(MOTION_DEFECTS, 'slides.md'), join(defects, 'slides.md'))
-      for (const file of await readdir(join(MOTION_DEFECTS, 'components'))) {
-        await cp(join(MOTION_DEFECTS, 'components', file), join(defects, 'components', file))
-      }
-      await install(defects)
-    })(),
-  ])
-  for (const theme of THEMES) browsers[theme] = await openSlides(dirs[theme])
+  // The pieces that break the rules join the template's own components.
+  defects = await assemble(templateDir)
+  await cp(join(MOTION_DEFECTS, 'slides.md'), join(defects, 'slides.md'))
+  for (const file of await readdir(join(MOTION_DEFECTS, 'components'))) {
+    await cp(join(MOTION_DEFECTS, 'components', file), join(defects, 'components', file))
+  }
+  await install(defects)
   defectsView = await openSlides(defects)
 })
 
-after(async () => {
-  await Promise.all([...Object.values(browsers), defectsView].filter(Boolean).map((browser) => browser.close()))
-  await Promise.all([defects, ...Object.values(dirs)].filter(Boolean).map(removeDir))
-})
+after(() => defectsView?.close())
 
 // The slides of the Presentation in `dir` that use a motion piece, as Slidev
 // reads them, each with the pieces it uses.

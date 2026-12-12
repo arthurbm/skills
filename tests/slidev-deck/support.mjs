@@ -1,16 +1,14 @@
 // Helpers shared by the slidev-deck checks. Each one runs a real tool
 // (the `skills` CLI, pnpm, Slidev) in a temporary folder outside the repository.
 
-import { execFile, spawn } from 'node:child_process'
-import { cp, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { cp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { createServer } from 'node:net'
-import { tmpdir } from 'node:os'
 import { join, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { promisify } from 'node:util'
+import { launch, start, tempDir } from '../resources.mjs'
 
-const run = promisify(execFile)
+export { tempDir }
 
 export const repoRoot = resolve(fileURLToPath(import.meta.url), '../../..')
 export const skillDir = join(repoRoot, 'skills/slidev-deck')
@@ -21,25 +19,14 @@ export const defectsDir = join(repoRoot, 'tests/slidev-deck/defects')
 // Pinned so a new CLI release cannot change what the install check observes.
 const SKILLS_CLI = 'skills@1.10.1'
 
-export async function tempDir(prefix) {
-  return mkdtemp(join(tmpdir(), `slidev-deck-${prefix}-`))
-}
-
 export async function removeDir(dir) {
   await rm(dir, { recursive: true, force: true })
 }
 
 export async function sh(cmd, args, cwd) {
-  try {
-    return await run(cmd, args, {
-      cwd,
-      maxBuffer: 64 * 1024 * 1024,
-      env: { ...process.env, DISABLE_TELEMETRY: '1', CI: '1' },
-    })
-  } catch (error) {
-    error.message += `\n--- stdout ---\n${error.stdout}\n--- stderr ---\n${error.stderr}`
-    throw error
-  }
+  const { code, stdout, stderr } = await start(cmd, args, cwd, { DISABLE_TELEMETRY: '1', CI: '1' }).done
+  if (code !== 0) throw new Error(`${cmd} ${args.join(' ')} exited with ${code}\n--- stdout ---\n${stdout}\n--- stderr ---\n${stderr}`)
+  return { stdout, stderr }
 }
 
 // Installs every skill the repository offers into `project`, as someone
@@ -189,14 +176,7 @@ export async function loadSlides(installedDir, dir = installedDir) {
 // Runs the Presentation's measurement script in `dir`, as an agent would, and
 // returns its exit code and its JSON report.
 export async function measure(dir, args = []) {
-  const result = await run('node', ['scripts/measure.mjs', '--json', ...args], {
-    cwd: dir,
-    maxBuffer: 64 * 1024 * 1024,
-    env: { ...process.env, AGENT_BROWSER_ARGS: '--no-sandbox' },
-  }).then(
-    ({ stdout, stderr }) => ({ code: 0, stdout, stderr }),
-    (error) => ({ code: error.code, stdout: error.stdout, stderr: error.stderr }),
-  )
+  const result = await start('node', ['scripts/measure.mjs', '--json', ...args], dir, { AGENT_BROWSER_ARGS: '--no-sandbox' }).done
   let report
   try {
     report = JSON.parse(result.stdout)
@@ -231,47 +211,43 @@ export async function useTheme(dir, name) {
   await sh('pnpm', ['add', '--prefer-offline', APPLE_BASIC], dir)
 }
 
-// Starts Slidev's dev server for the Presentation in `dir` and opens it in the
-// Playwright browser the Presentation installs for its export, at the canvas
-// size. `show(slide, click)` opens a slide fresh at a click; `settled` waits
-// for the slide on screen to stop moving, with the same function the
-// measurement uses. `close()` stops the browser and the server.
-export async function openSlides(dir) {
-  const port = await freePort()
-  const server = spawn(join(dir, 'node_modules/.bin/slidev'), ['--port', String(port), '--open', 'false'], {
-    cwd: dir, detached: true, stdio: ['ignore', 'pipe', 'pipe'],
-  })
-  let log = ''
-  server.stdout.on('data', (chunk) => { log += chunk })
-  server.stderr.on('data', (chunk) => { log += chunk })
-  const exited = new Promise((done) => server.on('exit', done))
-  const stopServer = async () => {
-    try { process.kill(-server.pid, 'SIGTERM') } catch {}
-    await Promise.race([exited, new Promise((done) => setTimeout(done, 5000))])
-  }
-  const url = `http://localhost:${port}`
-  try {
-    const deadline = Date.now() + 120_000
-    while (!await fetch(url).then((response) => response.ok, () => false)) {
-      if (server.exitCode !== null || Date.now() > deadline) throw new Error(`the dev server did not start:\n${log}`)
-      await new Promise((done) => setTimeout(done, 250))
-    }
-  } catch (error) {
-    await stopServer()
-    throw error
-  }
+// Only one server may use a project's Vite cache. Each reader still gets
+// a fresh browser context, isolated before Slidev can sync with another tab.
+const servers = new Map()
+export function serve(dir) {
+  if (!servers.has(dir)) servers.set(dir, startServer(dir))
+  return servers.get(dir)
+}
 
+async function startServer(dir) {
+  // Include the Kit's imports in Vite's initial scan. Otherwise Slidev's lazy
+  // loading can discover a new dependency mid-click and reload every tab.
+  const config = { optimizeDeps: { entries: ['components/*.vue', 'layouts/*.vue'] } }
+  await writeFile(join(dir, 'vite.config.mjs'), `export default ${JSON.stringify(config)}\n`, { flag: 'wx' })
+  const port = await freePort()
+  const { child, done, stop } = start(join(dir, 'node_modules/.bin/slidev'), ['--port', String(port), '--open', 'false'], dir)
+  const url = `http://localhost:${port}`
+  const deadline = Date.now() + 120_000
+  while (child.pid && child.exitCode === null && !child.signalCode && Date.now() < deadline) {
+    if (await fetch(url).then((response) => response.ok, () => false)) return url
+    await new Promise((done) => setTimeout(done, 250))
+  }
+  await stop()
+  const { stdout, stderr } = await done
+  throw new Error(`the dev server did not start:\n${stdout}\n${stderr}`)
+}
+
+export async function openSlides(dir) {
+  const url = await serve(dir)
   const { chromium } = createRequire(join(dir, 'package.json'))('playwright-chromium')
-  const { settle } = await import(pathToFileURL(join(dir, 'scripts/measure-page.mjs')).href)
-  const browser = await chromium.launch()
+  const { isolate, settle } = await import(pathToFileURL(join(dir, 'scripts/measure-page.mjs')).href)
+  const browser = await launch(chromium)
   const page = await browser.newPage({ viewport: { width: 980, height: 552 }, colorScheme: 'light' })
 
-  // The dev server may reload the page, several times over a few seconds,
-  // while it optimises dependencies (a package a Kit piece imports, met for
-  // the first time), which ends an evaluation or a navigation with an error.
-  // Each is tried again, from the slide's address, after a pause and for up
-  // to a minute and a half: a fixed number of immediate retries can all be
-  // spent inside one burst of reloads.
+  await page.addInitScript(isolate)
+
+  // Retry a navigation interrupted by a dev-server reload. A reload after
+  // settling would still lose the next observation, hence the scan above.
   const open = (slide, click) => page.goto(`${url}/${slide}?clicks=${click}`).catch(() => {})
   async function settled(slide, click) {
     const deadline = Date.now() + 90_000
@@ -287,8 +263,8 @@ export async function openSlides(dir) {
   return {
     url,
     page,
-    // The slide on screen, as a Playwright locator.
-    slide: () => page.locator('.slidev-page-active'),
+    // Slidev can mount the footer before it mounts the slide itself.
+    slide: () => page.locator('.slidev-page-active:has(.slidev-layout)'),
     settled,
     async show(slide, click = 0) {
       await open(slide, click)
@@ -296,7 +272,6 @@ export async function openSlides(dir) {
     },
     async close() {
       await browser.close().catch(() => {})
-      await stopServer()
     },
   }
 }
@@ -306,7 +281,7 @@ export function freePort() {
     const probe = createServer()
     probe.unref()
     probe.on('error', fail)
-    probe.listen(0, '127.0.0.1', () => {
+    probe.listen(0, 'localhost', () => {
       const { port } = probe.address()
       probe.close(() => done(port))
     })

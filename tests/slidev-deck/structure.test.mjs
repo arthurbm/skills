@@ -3,34 +3,14 @@
 // themes the sample must work in (see THEMES in support.mjs).
 
 import assert from 'node:assert/strict'
-import { access, readdir, readFile, writeFile } from 'node:fs/promises'
+import { access, readdir, readFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
-import { after, before, test } from 'node:test'
+import { test } from 'node:test'
 
-import { THEMES, assemble, install, kitDir, listFiles, listKit, loadSlides, measure, openSlides, readPreset, removeDir, sampleDir, sh, skillDir, templateDir, useTheme } from './support.mjs'
+import { THEMES, kitDir, listFiles, listKit, loadSlides, measure, readPreset, sh, skillDir, templateDir } from './support.mjs'
+import { RENAMED, underThemes } from './sample.mjs'
 
-// A section renamed in each copy, so the trail can only show it by reading the
-// Presentation it sits in.
-const RENAMED = ['section: The idea', 'section: The idea, renamed in this copy']
-
-const dirs = {}
-const browsers = {}
-
-before(async () => {
-  await Promise.all(THEMES.map(async (theme) => {
-    const dir = dirs[theme] = await assemble(templateDir, sampleDir)
-    const entry = join(dir, 'slides.md')
-    await writeFile(entry, (await readFile(entry, 'utf8')).replace(...RENAMED))
-    await install(dir)
-    await useTheme(dir, theme)
-  }))
-  for (const theme of THEMES) browsers[theme] = await openSlides(dirs[theme])
-})
-
-after(async () => {
-  await Promise.all(Object.values(browsers).map((browser) => browser.close()))
-  await Promise.all(Object.values(dirs).map(removeDir))
-})
+const { dirs, browsers } = underThemes({ rename: true })
 
 async function sectionsOf(dir) {
   const { slides } = await loadSlides(dir)
