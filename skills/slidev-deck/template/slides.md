@@ -1,6 +1,7 @@
 ---
 title: Presentation title
 theme: none
+fonts: { provider: none }
 colorSchema: light
 canvasWidth: 980
 twoslash: false

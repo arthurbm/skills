@@ -56,7 +56,8 @@ test('no component or layout depends on a class or token only the template defin
   assert.ok(files.length >= 8, 'the footer, the components, the layouts and the Kit are read')
   const stylesheets = await Promise.all((await listFiles(join(templateDir, 'styles'))).map((path) => readFile(join(templateDir, 'styles', path), 'utf8')))
   const styles = stylesheets.join('\n').replace(/\/\*[\s\S]*?\*\//g, '')
-  const templateClasses = new Set([...styles.matchAll(/\.(-?[a-z_][\w-]*)/gi)].map(([, name]) => name).filter((name) => !name.startsWith('slidev-')))
+  const templateClasses = new Set([...styles.replace(/@import[^;]+;/g, '').matchAll(/\.(-?[a-z_][\w-]*)/gi)].map(([, name]) => name).filter((name) => !name.startsWith('slidev-')))
+  assert.ok(templateClasses.size > 0, 'the template provides shared classes for slide authors')
   const presetTokens = new Set(Object.keys((await readPreset('bare')).tokens))
 
   for (const path of files) {
