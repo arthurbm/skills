@@ -15,7 +15,7 @@ What changed: the trigger is a click, never a hover, a page load or a timer; eve
 
 ## Fonts the Presets install
 
-The Swiss, Drafting board and Whiteboard Presets suit a room with the lights on, a call or a Presentation read alone. Dark stage suits a room with the lights down. These Presets import fonts from [Fontsource](https://fontsource.org) packages, installed into a Presentation when it takes that Preset; no font file is copied into this repository. Every family below is under the [SIL Open Font License 1.1](https://openfontlicense.org).
+The Presets import fonts from [Fontsource](https://fontsource.org) packages, installed into a Presentation when it takes that Preset; no font file is copied into this repository. Every family below is under the [SIL Open Font License 1.1](https://openfontlicense.org).
 
 - **Dark stage**: Geist and Geist Mono, by Vercel.
 - **Swiss**: Inter and Inter Tight, by Rasmus Andersson; JetBrains Mono, by JetBrains.

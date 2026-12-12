@@ -387,7 +387,7 @@ const printRuns = underEveryVariant(async (theme) => {
     found.push({ slide: `slide ${n}`, problems: await inPrint(view, n, state) })
   }
   for (const [n, text] of content) {
-    assert.ok(text.length)
+    assert.ok(text.length, `slide ${n} has a Predict, Swap or CodeWalk whose printed text is compared`)
     const page = view.page.locator(`.print-slide-container .slidev-page-${n}`)
     assert.deepEqual(await page.locator('.predict, .swap, .code-walk__notes').allInnerTexts(), text, `printed slide ${n}`)
   }
@@ -441,10 +441,19 @@ const numberRollRuns = underEveryVariant(async (theme) => {
     const rolls = [...slide.source.raw.matchAll(/<NumberRoll[^>]*:values="\[([^\]]+)\]"/g)].map(([, list]) => list.split(',').map(Number))
     assert.ok(rolls.length > 0, `slide ${slide.number} gives NumberRoll its values`)
     const shown = () => view.slide().locator('.number-roll__value').allInnerTexts()
+    const written = []
     for (let click = 0; click < rolls[0].length; click++) {
       await view.show(slide.number, click)
-      assert.deepEqual((await shown()).map((text) => Number(text.replace(/,/g, ''))), rolls.map((values) => values[click]), `slide ${slide.number}, click ${click}: each number reads as its value`)
+      written.push(await shown())
+      assert.deepEqual(written[click].map((text) => Number(text.replace(/,/g, ''))), rolls.map((values) => values[click]), `slide ${slide.number}, click ${click}: each number reads as its value`)
     }
+    // A roll keeps the decimal places of its most precise value at every
+    // click, so 4 beside 0.75 reads 4.00 and the digits do not jump.
+    rolls.forEach((values, i) => {
+      const places = written.map((texts) => (texts[i].split('.')[1] ?? '').length)
+      const needed = Math.max(...values.map((value) => (String(value).split('.')[1] ?? '').length))
+      assert.deepEqual(places, values.map(() => needed), `slide ${slide.number}: number ${i + 1} shows ${needed} decimal places at every click, saw ${written.map((texts) => texts[i]).join(', ')}`)
+    })
     for (let click = 1; click < rolls[0].length; click++) {
       const seen = await sampleClick(view, slide.number, click, (page) => [...page.querySelectorAll('.number-roll__value')].map((el) => el.textContent))
       rolls.forEach((values, i) => {

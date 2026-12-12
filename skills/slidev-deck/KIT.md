@@ -69,7 +69,7 @@ The points are set larger than body text so they read from the back for as long 
 
 **Why**: an audience that commits to a guess before a demonstration learns more from it than one that only watches, and a wrong guess is remembered with its correction. _experiment_
 
-Keep the answer out of the title and the opening state. Allow a few silent seconds for a guess before the click, and leave a cue in the notes. A prediction works best just before a demo.
+Keep the answer out of the title and the opening state. Allow a few silent seconds for a guess before the click, and leave a cue in the notes. A prediction works best just before a demo. Two or three predictions fit a Presentation; one on every slide turns it into a quiz.
 
 ### `CodeWalk`
 
@@ -95,6 +95,8 @@ They are ambitious motion ([MOTION.md](MOTION.md#two-levels)): each goes on a sl
 
 Pass `:step="$clicks"` to each moving piece except Backdrop and declare enough `clicks:` on the slide. A piece reads its state from that count so a direct visit and a return reach the same frame.
 
+Each piece also handles the two cases Slidev leaves alone. In print (the PDF export does not wait for an animation) and in the overview it takes its final state at once; under reduced motion every step still happens, with nothing moving across the slide. Check both on the Presentation: `node scripts/measure.mjs --reduced-motion` measures every click as a viewer who asked for reduced motion sees it, and the backup PDF shows each piece's slide as the export left it.
+
 A figure drawn inside a piece is the slide's own SVG, styled by the slide: give each colour a fallback (`stroke: var(--color-text, currentColor)`) so it keeps its strokes under another theme. In the editable PowerPoint export it stays a picture, as every SVG does ([DELIVERY.md](DELIVERY.md)).
 
 ### `Draw`
@@ -119,7 +121,7 @@ Each command of the path after its first `M` is one stretch, so click k stands t
 
 **What its motion shows**: which two correspond. At each click one more pair is marked and joined: a stroke under the first, a line drawn from it to the second, a stroke under the second, so the eye travels from one to the other; going back withdraws the link the same way.
 
-Each link names its two ends by CSS selector, found on the same slide: a code block's line k is `.line:nth-of-type(k)`, and a term inside a formula is marked in the math with `\htmlClass{name}{…}`, which KaTeX draws only when the Presentation trusts that command, as the template's `setup/katex.ts` does (copy that file into a Presentation not made from the template, and restart the dev server). The optional third and fourth entries pick the side of each end the line meets (`top`, `right`, `bottom`, `left`; by default the sides that face each other). Pick them so no line crosses text: from terms above code, leave each term at the bottom and meet each line at its right end, and order the terms left to right as their lines run top to bottom, so the lines never cross one another. The piece goes anywhere on the slide, draws over it and takes no room.
+Each link names its two ends by CSS selector, found on the same slide: a code block's line k is `.line:nth-of-type(k)`, and a term inside a formula is marked in the math with `\htmlClass{name}{…}`, which KaTeX draws only when the Presentation trusts that command, as the template's `setup/katex.ts` does (copy that file into a Presentation not made from the template, and restart the dev server). The optional third and fourth entries pick the side of each end the line meets (`top`, `right`, `bottom`, `left`; by default the sides that face each other). Pick them so no line crosses text: from terms above code, leave each term at the bottom and meet each line at its right end, and order the terms left to right as their lines run top to bottom, so the lines never cross one another. The piece goes anywhere on the slide, draws over it and takes no room. Its ends are measured on the slide as shown, in the canvas's pixels, so the links hold at any window size, in the presenter and its preview, and in the PDF, and they follow their elements when the layout changes between clicks.
 
 ### `Flip`
 

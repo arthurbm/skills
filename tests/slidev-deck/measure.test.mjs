@@ -104,7 +104,7 @@ test('the Playwright browser Slidev exports with gives the same findings as agen
   }
 })
 
-test('a Presentation sets its own floor and thresholds, and the rest keep their defaults', async () => {
+test('a Presentation sets its own floors and contrast threshold, and the floors scale with its canvas width', async () => {
   const { report } = await measured('lowered', 'agent-browser')
   assert.deepEqual(report.config, { floor: 20, labelFloor: 16, contrast: 3, footer: '.slide-footer' })
   assert.deepEqual(report.findings.map(({ slide, check, items }) => [slide, check, items.length]), [[2, 'font-floor', 2]])

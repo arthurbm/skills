@@ -23,8 +23,6 @@ Each shared Presentation has one Slidev dev server. Vite scans components and la
 
 `sample/` holds content, not a Presentation: `assemble()` in `support.mjs` copies the template, then each top-level entry of `sample/` replaces the template's entry of the same name, then copies in each Kit piece the slides use (a tag `<Outline` for a component, `layout: takeaways` for a layout) from the `kit/` folder beside the template, and adds the packages named on its `Needs:` line to `package.json`, as `KIT.md` tells an agent to. It lives outside the skill's folder so that installing the skill does not bring it.
 
-The three light Presets, Swiss, Drafting board and Whiteboard, suit a room with the lights on, a call or a Presentation read alone. Dark stage suits a room with the lights down. Bare leaves the choice of fonts and palette to the Presentation.
-
 The sample's job is to exercise every part of the template: when the template gains a layout or a component, a slide in the sample uses it. Its cover, the figure ("These three keys hash to different slots") and the table ("The bound for uniform hashing rises steeply past 75%") are the three slides a Preset is judged on by eye; they are named by title because slides added for new pieces shift the numbers. It opens each section with the `section` layout, uses every Kit piece (the takeaways slide is last; each motion piece on a slide where its motion shows the point, `Backdrop` on the cover), has a `statement`, a full figure whose image is in `sample/public/images/`, a full figure whose image is missing on purpose (the phone book, the fallback), and a slide with the example stepped figure.
 
 ## Two Presets and one theme
