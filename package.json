@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node --test --test-concurrency=1 \"tests/**/*.test.mjs\""
+    "check": "node tests/check.mjs"
   },
   "engines": {
     "node": ">=22"

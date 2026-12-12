@@ -8,11 +8,12 @@ import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 
 import { assemble, defectsDir, install, listFiles, loadSlides, measure, removeDir, sampleDir, templateDir } from './support.mjs'
+import { measureSample, sample } from './sample.mjs'
 
 const presentations = {}
 
 before(async () => {
-  presentations.sample = await assemble(templateDir, sampleDir)
+  presentations.sample = await sample('bare')
   presentations.defects = await assemble(templateDir, defectsDir)
   // The same defects, in a Presentation that sets its own floor and threshold
   // for large text, low enough that the small print and the pale grey pass.
@@ -20,18 +21,18 @@ before(async () => {
   const entry = join(presentations.lowered, 'slides.md')
   const headmatter = 'measure:\n  floor: 14\n  contrastLarge: 1.5\n'
   await writeFile(entry, (await readFile(entry, 'utf8')).replace('layout: cover\n', `layout: cover\n${headmatter}`))
-  await Promise.all(Object.values(presentations).map(install))
+  await Promise.all([presentations.defects, presentations.lowered].map(install))
 })
 
-after(() => Promise.all(Object.values(presentations).map(removeDir)))
+after(() => Promise.all([presentations.defects, presentations.lowered].filter(Boolean).map(removeDir)))
 
 // Each Presentation is measured once per driver; later tests reuse the run.
 // The sample's Playwright run also asks for screenshots, into `shots/`.
 const runs = new Map()
 function measured(name, driver) {
   const key = `${name}:${driver}`
-  const shots = key === 'sample:playwright' ? ['--shots', 'shots'] : []
-  if (!runs.has(key)) runs.set(key, measure(presentations[name], ['--driver', driver, ...shots]))
+  if (name === 'sample') return measureSample('bare', driver)
+  if (!runs.has(key)) runs.set(key, measure(presentations[name], ['--driver', driver]))
   return runs.get(key)
 }
 

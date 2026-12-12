@@ -8,44 +8,29 @@
 // each piece's own behaviour, written against what the slide shows.
 
 import assert from 'node:assert/strict'
-import { readFile, writeFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 
-import { THEMES, assemble, install, listFiles, listKit, loadSlides, openSlides, removeDir, sampleDir, sh, skillDir, slideText, tempDir, templateDir, useTheme } from './support.mjs'
+import { THEMES, assemble, listFiles, listKit, loadSlides, removeDir, sh, skillDir, slideText, tempDir, templateDir } from './support.mjs'
+import { RENAMED, underThemes } from './sample.mjs'
 
 // A real QR decoder, pinned, to read the codes the way a phone's reader does.
 const DECODER = 'jsqr@1.4.0'
 
-// A section renamed in each copy, so a piece that lists the sections can only
-// show it by reading the Presentation it sits in.
-const RENAMED = ['section: The idea', 'section: The idea, renamed in this copy']
-
 let pieces
 let scaffold
 let decoder
-const dirs = {}
-const browsers = {}
+const { dirs, browsers } = underThemes({ rename: true })
 
 before(async () => {
   pieces = await listKit()
   scaffold = await assemble(templateDir)
   decoder = await tempDir('decoder')
   await sh('npm', ['install', '--no-save', '--no-audit', '--no-fund', '--prefix', decoder, DECODER], decoder)
-  await Promise.all(THEMES.map(async (theme) => {
-    const dir = dirs[theme] = await assemble(templateDir, sampleDir)
-    const entry = join(dir, 'slides.md')
-    await writeFile(entry, (await readFile(entry, 'utf8')).replace(...RENAMED))
-    await install(dir)
-    await useTheme(dir, theme)
-  }))
-  for (const theme of THEMES) browsers[theme] = await openSlides(dirs[theme])
 })
 
-after(async () => {
-  await Promise.all(Object.values(browsers).map((browser) => browser.close()))
-  await Promise.all([scaffold, decoder, ...Object.values(dirs)].filter(Boolean).map(removeDir))
-})
+after(() => Promise.all([scaffold, decoder].filter(Boolean).map(removeDir)))
 
 // The slides of the Presentation in `dir` that use the piece, as Slidev reads them.
 async function slidesWith(dir, name) {

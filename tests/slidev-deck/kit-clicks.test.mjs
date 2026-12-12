@@ -6,28 +6,15 @@
 // audience saw the first time.
 
 import assert from 'node:assert/strict'
-import { after, before, test } from 'node:test'
+import { before, test } from 'node:test'
 
-import { THEMES, assemble, install, listKit, loadSlides, openSlides, removeDir, sampleDir, templateDir, useTheme } from './support.mjs'
+import { THEMES, listKit, loadSlides } from './support.mjs'
+import { underThemes } from './sample.mjs'
 
 let pieces
-const dirs = {}
-const browsers = {}
+const { dirs, browsers } = underThemes()
 
-before(async () => {
-  pieces = await listKit()
-  await Promise.all(THEMES.map(async (theme) => {
-    const dir = dirs[theme] = await assemble(templateDir, sampleDir)
-    await install(dir)
-    await useTheme(dir, theme)
-  }))
-  for (const theme of THEMES) browsers[theme] = await openSlides(dirs[theme])
-})
-
-after(async () => {
-  await Promise.all(Object.values(browsers).map((browser) => browser.close()))
-  await Promise.all(Object.values(dirs).map(removeDir))
-})
+before(async () => { pieces = await listKit() })
 
 // The slides of the Presentation in `dir` that use the piece, as Slidev reads them.
 async function slidesWith(dir, name) {

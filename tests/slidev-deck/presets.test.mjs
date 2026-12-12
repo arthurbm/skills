@@ -6,9 +6,10 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { after, before, test } from 'node:test'
+import { before, test } from 'node:test'
 
-import { assemble, install, listPresets, measure, readPreset, removeDir, sampleDir, sh, templateDir, usePreset } from './support.mjs'
+import { listPresets, readPreset, sh } from './support.mjs'
+import { measureSample as measured, sample } from './sample.mjs'
 
 const SETTINGS = ['in a room', 'on a call', 'read alone']
 
@@ -79,22 +80,10 @@ test('the bare Preset loads no font, so it needs no connection and no package', 
 // Each Preset is applied to its own copy of the sample, as an agent applies
 // one, then installed and measured once; later tests reuse the run.
 const dirs = {}
-const runs = {}
 
 before(async () => {
-  for (const name of presets) {
-    dirs[name] = await assemble(templateDir, sampleDir)
-    await install(dirs[name])
-    await usePreset(dirs[name], name)
-  }
+  for (const name of presets) dirs[name] = await sample(name)
 })
-
-after(() => Promise.all(Object.values(dirs).map(removeDir)))
-
-function measured(name) {
-  runs[name] ??= measure(dirs[name], ['--driver', 'agent-browser'])
-  return runs[name]
-}
 
 for (const name of presets) {
   test(`the sample measures clean under the ${name} Preset`, async () => {
