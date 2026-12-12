@@ -5,7 +5,7 @@
 - **Setting**: In a room, not yet known: a classroom with a projector.
 - **Audience**: Second-year computing students who know lists and sorting and have not met hashing. Nobody is asked to answer aloud.
 - **Thesis**: A hash table answers "is this key here?" in about the same time whether it holds a hundred keys or a million.
-- **Duration**: 17 min of slides, then questions with the takeaways left up; no date, this is the skill's sample.
+- **Duration**: 18.5 min of slides, then questions with the takeaways left up; no date, this is the skill's sample.
 - **Confidence in the subject**: Sure of the material.
 - **Speaker notes**: Short prompts, with the time of each slide.
 - **Animation level**: Essential, and ambitious on five slides, each picked to exercise one of the Kit's motion pieces: the cover's drifting backdrop, the probes rolling as the table fills, the chain drawn key by key, the zoom into a run of keys, and the lookup walking to an empty slot.
@@ -37,30 +37,32 @@ Arc: the cost the audience already pays, the idea that removes it, the cost that
 4. Sorting helps, but each lookup still grows with the list
 5. Full figure, photograph to find: a phone book is a sorted list, opened near the middle
 
-### 2. The idea (4.5 min)
+### 2. The idea (5 min)
 
 1. Section opener: Compute where the key lives instead of searching for it
 2. A hash turns the key into the place where it is stored
 3. A hash sends each key straight to its own slot
-4. Timed on a laptop, the list slows a thousandfold and the hash table not at all (live demo, with its saved output as the backup, Terminal)
-5. Lookup cost stays flat as the table grows
+4. The list takes a thousand times longer at a million names (the room guesses the hash table's time before the demo, Predict)
+5. Timed on a laptop, the list slows a thousandfold and the hash table not at all (live demo, with its saved output as the backup, Terminal)
+6. Lookup cost stays flat as the table grows
 
-### 3. The cost (9 min)
+### 3. The cost (10 min)
 
 1. Section opener: What a hash table pays for its speed, and how to keep it low
 2. A hash table buys its flat lookup with order and spare room (Compare)
-3. Hashing was in use for ten years before anyone worked out its cost (Timeline)
-4. The load factor alone sets the cost of a lookup
-5. Full figure: the cost curve, flat until half full and steep past three quarters
-6. Past three quarters full, each lookup gets expensive fast
-7. Filling the table from half to nine tenths multiplies the probes by five (NumberRoll)
-8. Chaining keeps every key that lands in a slot on a list hanging from it (Draw)
-9. A collision sends the key on to the next free slot
-10. Probing piles keys into runs, and a key that lands in a run walks to its end (Zoom)
-11. Each probe steps to the next slot until it finds the key or a gap
-12. A lookup for a missing key walks on until it meets an empty slot (Travel)
-13. Growing the table before it fills keeps every lookup short
-14. Takeaways, left up for questions, with a link to further reading (QrLink)
+3. Two keys can hash to one slot, and the table needs a rule for it (chaining, double hashing, linear probing, one per click, Swap)
+4. Hashing was in use for ten years before anyone worked out its cost (Timeline)
+5. The load factor alone sets the cost of a lookup
+6. Full figure: the cost curve, flat until half full and steep past three quarters
+7. Past three quarters full, each lookup gets expensive fast
+8. Filling the table from half to nine tenths multiplies the probes by five (NumberRoll)
+9. Chaining keeps every key that lands in a slot on a list hanging from it (Draw)
+10. A collision sends the key on to the next free slot
+11. Probing piles keys into runs, and a key that lands in a run walks to its end (Zoom)
+12. Each probe steps to the next slot until it finds the key or a gap (the explanation beside the code follows the highlight, CodeWalk)
+13. A lookup for a missing key walks on until it meets an empty slot (Travel)
+14. Growing the table before it fills keeps every lookup short
+15. Takeaways, left up for questions, with a link to further reading (QrLink)
 
 Cut first if time runs short: the slide on sorting in section 1.
 
