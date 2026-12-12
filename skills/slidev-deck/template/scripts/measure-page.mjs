@@ -60,6 +60,7 @@ export function describe() {
   const { nav, configs } = window.__slidev__
   return {
     total: nav.total,
+    starts: nav.slides.map((route) => route.meta.slide.frontmatter.clicksStart ?? 0),
     canvasWidth: configs.canvasWidth,
     aspectRatio: configs.aspectRatio,
     routerMode: configs.routerMode,
@@ -311,6 +312,7 @@ export function inspect(config) {
   }
 
   return {
+    click: nav.clicks,
     clicksTotal: nav.clicksTotal,
     findings: Object.entries(findings).map(([check, items]) => ({ check, items })),
   }

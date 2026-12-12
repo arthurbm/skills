@@ -124,3 +124,12 @@ defect: overflow
 ---
 
 <svg width="1" height="1" style="overflow:visible"><path d="M0 0 L1150 200" stroke="red"/></svg>
+
+---
+clicksStart: 2
+clicks: 4
+defect: font-floor
+defectClick: 3
+---
+
+<p v-if="$clicks === 3" style="font-size:12px">Only the middle state fails.</p>

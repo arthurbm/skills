@@ -85,6 +85,10 @@ test('each deliberate defect is flagged once, and nothing else is', async () => 
   assert.ok(expected.length >= 6, 'the defective content declares its defects')
 
   const { code, report } = await measured('defects', 'agent-browser')
+  for (const { index } of slides.filter((slide) => slide.frontmatter.clicksStart)) {
+    const visits = report.states.filter((state) => state.slide === index + 1)
+    assert.deepEqual(visits.map((state) => state.click), [2, 3, 4])
+  }
   const found = report.findings.map(({ slide, click, check }) => ({ slide, click, check }))
   assert.deepEqual(found, expected)
   assert.equal(code, 1)

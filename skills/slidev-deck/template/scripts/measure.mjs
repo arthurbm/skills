@@ -71,8 +71,9 @@ async function measureAll({ driver: driverName, url, shots, reducedMotion }) {
   const findings = []
   const screenshots = []
   for (let slide = 1; slide <= presentation.total; slide++) {
-    let clicksTotal = 0
-    for (let click = 0; click <= clicksTotal; click++) {
+    const start = presentation.starts[slide - 1]
+    let clicksTotal = start
+    for (let click = start; click <= clicksTotal; click++) {
       const result = await measureState(driver, at(slide, click), { slide, click, config })
       clicksTotal = result.clicksTotal
       states.push({ slide, click })
@@ -100,7 +101,9 @@ async function measureState(driver, url, { slide, click, config }) {
         reason = settled.reason
         continue
       }
-      return await driver.evaluate(inspect, config)
+      const result = await driver.evaluate(inspect, config)
+      if (result.click === click) return result
+      reason = `opened at click ${result.click}`
     } catch (error) {
       reason = error.message
     }
