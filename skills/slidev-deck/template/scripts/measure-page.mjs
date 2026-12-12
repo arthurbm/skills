@@ -297,7 +297,7 @@ export function inspect(config) {
     const ratio = (light + 0.05) / (dark + 0.05)
     const size = fontSize(el)
     const large = size >= 24 || (size >= 18.66 && parseInt(style(el).fontWeight) >= 700)
-    const threshold = large ? config.contrastLarge : config.contrast
+    const threshold = large && config.contrastLarge != null ? config.contrastLarge : config.contrast
     if (ratio < threshold) report('contrast', el, `${hex(fore)} on ${hex(back)} is ${Math.floor(ratio * 100) / 100}:1, below ${threshold}:1`)
   }
 

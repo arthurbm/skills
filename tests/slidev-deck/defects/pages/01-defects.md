@@ -69,7 +69,7 @@ defect: contrast
 
 # Pale grey text fades on a projector
 
-<p style="color: #bbbbbb">This paragraph is light grey on white.</p>
+<p style="color: #888888">This paragraph is light grey on white.</p>
 
 ---
 defect: cut-code

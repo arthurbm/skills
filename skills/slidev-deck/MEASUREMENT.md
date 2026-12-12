@@ -52,8 +52,8 @@ Set per Presentation, under `measure:` in the headmatter of `slides.md`. Each ke
 measure:
   floor: 24          # main text, px on the 980 px canvas
   labelFloor: 18     # code and labels
-  contrast: 4.5      # minimum ratio for normal text (WCAG AA)
-  contrastLarge: 3   # for large text: 24 px, or 18.66 px bold (WCAG AA)
+  contrast: 4.5      # minimum ratio for all text
+  # contrastLarge overrides contrast for text at least 24 px or 18.66 px bold.
   footer: .slide-footer   # the footer element; false when there is none
 ```
 
@@ -73,6 +73,7 @@ When a new kind of false positive turns up, fix it in `scripts/measure-page.mjs`
 
 ## What it leaves to the look
 
+- The dark variant of a theme that follows the system. Both browsers request light mode, so judge that variant on the presenting device.
 - Contrast of text over an image or a gradient: there is no single background colour to measure.
 - Text drawn by CSS pseudo-elements, and whether text fits inside an SVG shape.
 - Text overlapping other text, and anything about whether the slide reads well.

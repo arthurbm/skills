@@ -26,8 +26,7 @@ import { describe, inspect, isolate, settle } from './measure-page.mjs'
 const DEFAULTS = {
   floor: 24, // main text, px on the canvas
   labelFloor: 18, // code and labels
-  contrast: 4.5, // WCAG AA for normal text
-  contrastLarge: 3, // WCAG AA for large text (24 px, or 18.66 px bold)
+  contrast: 4.5, // all text by default
   footer: '.slide-footer', // the footer element; false when the Presentation has none
 }
 const STATE_TIMEOUT = 20_000
@@ -61,17 +60,17 @@ async function measureAll({ driver: driverName, url, shots, reducedMotion }) {
   await driver.open(`${base}/`)
   await driver.evaluate(waitForSlidev, { timeout: FIRST_LOAD_TIMEOUT })
   await driver.evaluate(isolate)
-  const deck = await driver.evaluate(describe)
-  const config = { ...DEFAULTS, ...deck.measure }
+  const presentation = await driver.evaluate(describe)
+  const config = { ...DEFAULTS, ...presentation.measure }
   // Slidev rounds the canvas height up; a viewport of the same size shows it at scale 1.
-  await driver.viewport(deck.canvasWidth, Math.ceil(deck.canvasWidth / deck.aspectRatio))
-  const at = (slide, click) => deck.routerMode === 'hash' ? `${base}/#/${slide}?clicks=${click}` : `${base}/${slide}?clicks=${click}`
+  await driver.viewport(presentation.canvasWidth, Math.ceil(presentation.canvasWidth / presentation.aspectRatio))
+  const at = (slide, click) => presentation.routerMode === 'hash' ? `${base}/#/${slide}?clicks=${click}` : `${base}/${slide}?clicks=${click}`
 
   if (shots) await mkdir(resolve(shots), { recursive: true })
   const states = []
   const findings = []
   const screenshots = []
-  for (let slide = 1; slide <= deck.total; slide++) {
+  for (let slide = 1; slide <= presentation.total; slide++) {
     let clicksTotal = 0
     for (let click = 0; click <= clicksTotal; click++) {
       const result = await measureState(driver, at(slide, click), { slide, click, config })
@@ -85,7 +84,7 @@ async function measureAll({ driver: driverName, url, shots, reducedMotion }) {
       screenshots.push(path)
     }
   }
-  return { driver: driver.name, url: base, reducedMotion: deck.reducedMotion, config, slides: deck.total, states, findings, screenshots }
+  return { driver: driver.name, url: base, reducedMotion: presentation.reducedMotion, config, slides: presentation.total, states, findings, screenshots }
 }
 
 // One slide at one click, opened fresh so no state leaks from the previous one.
