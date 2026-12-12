@@ -61,3 +61,25 @@ print(x)
 </CodeWalk>
 
 <p v-click="3">After both pieces</p>
+
+---
+motionCase: duration
+clicks: 1
+---
+
+<NumberRoll :step="$clicks" :values="[1e-7, 2e-7]" />
+
+<Travel :step="$clicks">
+<svg width="200" height="60">
+  <path data-travel-path d="M10 20 L160 20" />
+  <circle data-travel-marker r="6" />
+</svg>
+</Travel>
+
+<Flip :step="$clicks" class="move">
+<div data-flip>Moving</div>
+</Flip>
+
+<style>
+.move[data-step="1"] > div { margin-left: 100px }
+</style>

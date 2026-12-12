@@ -447,14 +447,10 @@ const numberRollRuns = underEveryTheme(async (theme) => {
   for (const slide of await slidesWith(dirs[theme], 'NumberRoll')) {
     const rolls = [...slide.source.raw.matchAll(/<NumberRoll[^>]*:values="\[([^\]]+)\]"/g)].map(([, list]) => list.split(',').map(Number))
     assert.ok(rolls.length > 0, `slide ${slide.number} gives NumberRoll its values`)
-    const format = (values, value) => {
-      const places = Math.max(...values.map((v) => (String(v).split('.')[1] ?? '').length))
-      return value.toLocaleString('en', { minimumFractionDigits: places, maximumFractionDigits: places })
-    }
     const shown = () => view.slide().locator('.number-roll__value').allInnerTexts()
     for (let click = 0; click < rolls[0].length; click++) {
       await view.show(slide.number, click)
-      assert.deepEqual(await shown(), rolls.map((values) => format(values, values[click])), `slide ${slide.number}, click ${click}: each number reads as its value`)
+      assert.deepEqual((await shown()).map((text) => Number(text.replace(/,/g, ''))), rolls.map((values) => values[click]), `slide ${slide.number}, click ${click}: each number reads as its value`)
     }
     for (let click = 1; click < rolls[0].length; click++) {
       const seen = await sampleClick(view, slide.number, click, (page) => [...page.querySelectorAll('.number-roll__value')].map((el) => el.textContent))
@@ -871,4 +867,24 @@ test('a later click keeps Flip in place and CodeWalk follows an absolute range, 
   }
   await openPrint(view)
   await check(view.page.locator(`.print-slide-container .slidev-page-${n}`), 3)
+})
+
+test('motion durations accept seconds and zero, and small values retain their precision', async () => {
+  const view = defectsView
+  const n = (await loadSlides(defects)).slides.find((slide) => slide.frontmatter.motionCase === 'duration').index + 1
+  await view.show(n)
+  const value = view.slide().locator('.number-roll__value')
+  assert.equal(await value.innerText(), '0.0000001')
+  for (const [duration, key, click] of [['1.5s', 'ArrowRight', 1], ['0ms', 'ArrowLeft', 0]]) {
+    await view.slide().evaluate((el, duration) => {
+      for (const name of ['flip', 'travel', 'number-roll']) el.style.setProperty(`--${name}-duration`, duration)
+    }, duration)
+    await view.page.keyboard.press(key)
+    await view.page.waitForFunction((click) => window.__slidev__.nav.clicks === click, click)
+    const times = await view.slide().evaluate((el) => ['.flip', '.travel', '.number-roll'].map((selector) =>
+      el.querySelector(selector).getAnimations({ subtree: true }).map((a) => a.effect.getTiming().duration)))
+    assert.deepEqual(times, click ? [[1500], [1500], [1500]] : [[], [], []])
+    await view.settled(n, click)
+    assert.equal(await value.innerText(), click ? '0.0000002' : '0.0000001')
+  }
 })

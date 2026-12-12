@@ -44,7 +44,11 @@ function still() {
 }
 
 const target = computed(() => Number(props.values[Math.max(0, Math.min(Math.floor(props.step), props.values.length - 1))]))
-const places = computed(() => props.decimals ?? Math.max(0, ...props.values.map((value) => (String(value).split('.')[1] ?? '').length)))
+function decimalPlaces(value) {
+  const [mantissa, exponent = 0] = String(value).split('e')
+  return (mantissa.split('.')[1]?.length ?? 0) - Number(exponent)
+}
+const places = computed(() => props.decimals ?? Math.max(0, ...props.values.map(decimalPlaces)))
 const formatter = computed(() => new Intl.NumberFormat(props.locale, { minimumFractionDigits: places.value, maximumFractionDigits: places.value }))
 const widest = computed(() => props.values.map((value) => formatter.value.format(value)).reduce((a, b) => (b.length > a.length ? b : a), ''))
 
@@ -80,7 +84,14 @@ watch(target, (to) => {
     shown.value = to
     return
   }
-  const duration = parseFloat(getComputedStyle(root.value).getPropertyValue('--number-roll-duration')) || 800
+  const time = getComputedStyle(root.value).getPropertyValue('--number-roll-duration').trim()
+  const duration = /^(?:\d*\.)?\d+m?s$/i.test(time)
+    ? parseFloat(time) * (/ms$/i.test(time) ? 1 : 1000)
+    : 800
+  if (!duration) {
+    shown.value = to
+    return
+  }
   // An animation with no keyframes is a clock the page knows about: the
   // value follows its time, and it ends when the count does.
   const clock = root.value.animate([], { duration })

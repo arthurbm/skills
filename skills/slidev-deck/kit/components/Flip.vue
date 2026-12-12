@@ -76,10 +76,14 @@ onUpdated(() => {
   if (!before) return
   const seen = before
   before = null
-  const duration = parseFloat(getComputedStyle(root.value).getPropertyValue('--flip-duration')) || 800
+  const time = getComputedStyle(root.value).getPropertyValue('--flip-duration').trim()
+  const duration = /^(?:\d*\.)?\d+m?s$/i.test(time)
+    ? parseFloat(time) * (/ms$/i.test(time) ? 1 : 1000)
+    : 800
   for (const el of items()) {
     flights.get(el)?.cancel()
     flights.delete(el)
+    if (!duration) continue
     const was = seen.get(el)
     const now = el.getBoundingClientRect()
     if (!now.width || !now.height || !el.offsetWidth) continue
