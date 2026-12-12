@@ -1,8 +1,8 @@
 # Slides on video calls and slides read alone
 
-The question: what changes in a slide deck when it is (case 2) shared on a video call or (case 3) read alone with no presenter, and how strong is the evidence? Case 1 (projected in a room) is covered by an earlier research note that is not part of this repository; its sources are cited here as **[C1-Sxx]** and are not repeated. All web sources were accessed on **2026-12-02**. Items I could not confirm are marked **(not verified)**. Where a rule goes beyond what a source measured, the text says **inference**.
+The question: what changes in a slide deck when it is (case 2) shared on a video call or (case 3) read alone with no presenter, and how strong is the evidence? Sources for case 1 (projected in a room) appear under [Room sources](#room-sources) with their C1 identifiers. All web sources were accessed on **2026-12-02**. Items I could not confirm are marked **(not verified)**. Where a rule goes beyond what a source measured, the text says **inference**.
 
-Evidence codes are the ones from the case 1 file, section 2: **MA** (meta-analysis), **EXP** (experiment or quasi-experiment), **REV** (review or published theoretical argument), **OBS** (observational data), **NORMA** (standard or norm), **ESP** (expert opinion, including books), **BLOG** (blog or company text, weak). One code is added: **DOC** is first-party product documentation. DOC is strong evidence of what a product does and no evidence of what an audience understands.
+The evidence codes are **MA** (meta-analysis), **EXP** (experiment or quasi-experiment), **REV** (review or published theoretical argument), **OBS** (observational data), **NORMA** (standard or norm), **ESP** (expert opinion, including books), **BLOG** (blog or company text, weak). One code is added: **DOC** is first-party product documentation. DOC is strong evidence of what a product does and no evidence of what an audience understands.
 
 ## 1. Answer in ten lines
 
@@ -292,7 +292,26 @@ How each was read: **raw** means I read the page or extracted text directly; **s
 | D1–D8 | Slidev docs: [exporting](https://sli.dev/guide/exporting) (D1), [hosting](https://sli.dev/guide/hosting) (D2), [user interface](https://sli.dev/guide/ui) (D3), [recording](https://sli.dev/features/recording) (D4), [remote access](https://sli.dev/features/remote-access) (D5), [CLI](https://sli.dev/builtin/cli) (D6), [configuration](https://sli.dev/custom/) (D7), [click markers](https://sli.dev/features/click-marker) (D8) | Summary |
 | D9 | Bundled Slidev skill references, `@slidev/cli` 53.2.0: `core-exporting`, `core-cli`, `core-hosting`, `core-headmatter`, `core-animations`, `build-pdf`, `presenter-recording`, `presenter-remote`, `presenter-timer` under `node_modules/@slidev/cli/skills/slidev/references/` of a Slidev project | Raw, whole files |
 | D10 | Installed CLI option definitions, `node_modules/@slidev/cli/dist/cli.mjs` in the same project | Raw, option descriptions only |
-| C1-Sxx | Sources of the case 1 file, same numbering. Re-read here: S20 (Farkas, standalone-use section, raw), S19 (Tufte notebook page, summary), S31 (abstract) | See that file |
+
+### Room sources
+
+These identifiers retain the numbering of the room research. For this comparison I revisited the abstract of C1-S31, the standalone-use section of C1-S20 and a summary of C1-S19.
+
+| ID | Source |
+|---|---|
+| C1-S3 | Garner and Alley (2013), [How the Design of Presentation Slides Affects Audience Comprehension: A Case for the Assertion–Evidence Approach](https://writing.engr.psu.edu/ae_comprehension.pdf), *International Journal of Engineering Education* 29(6), 1564–1579. |
+| C1-S4 | Wecker (2012), [Slide presentations as speech suppressors: When and why learners miss oral information](https://doi.org/10.1016/j.compedu.2012.01.013), *Computers & Education* 59(2), 260–273. |
+| C1-S5 | Mayer (2023), [Research-Based Principles for Designing Multimedia Instruction](https://www.unh.edu/teaching-learning-resource-hub/sites/default/files/media/2023-06/itow-research-based-principles-for-designing-multimedia-instruction-mayer.pdf), *In Their Own Words*, APA Division 2. |
+| C1-S8 | Alpizar, Adesope and Wong (2020), [A Meta-Analysis of Signaling Principle in Multimedia Learning Environments](https://eric.ed.gov/?id=EJ1269127), *Educational Technology Research and Development*. |
+| C1-S15 | Berney and Bétrancourt (2016), [Does animation enhance learning? A meta-analysis](https://doi.org/10.1016/j.compedu.2016.06.005), *Computers & Education* 101, 150–167. |
+| C1-S16 | Ploetzner, Berney and Bétrancourt (2021), [When learning from animations is more successful than learning from static pictures: learning the specifics of change](https://doi.org/10.1007/s11251-021-09541-w), *Instructional Science* 49, 497–514. |
+| C1-S19 | Tufte (2005), [PowerPoint Does Rocket Science–and Better Techniques for Technical Reports](https://www.edwardtufte.com/notebook/powerpoint-does-rocket-science-and-better-techniques-for-technical-reports/), Edward Tufte’s notebook. |
+| C1-S20 | Farkas (2006), [Toward a better understanding of PowerPoint deck design](https://www.benjamins.com/catalog/idj.14.2.08far), *Information Design Journal* 14(2), 162–171. |
+| C1-S25 | Reynolds, [Design Tips](https://www.garrreynolds.com/design-tips) (undated), and *Presentation Zen* (2007), New Riders. |
+| C1-S28 | Slidev contributors, [Animations](https://sli.dev/guide/animations), [Line Highlighting](https://sli.dev/features/line-highlighting), [Shiki Magic Move](https://sli.dev/features/shiki-magic-move) and [Canvas Size](https://sli.dev/features/canvas-size), Slidev documentation (accessed 2026). |
+| C1-S31 | Legge and Bigelow (2011), [Does print size matter for reading? A review of findings from vision science and typography](https://doi.org/10.1167/11.5.8), *Journal of Vision* 11(5), article 8. |
+| C1-S32 | W3C (2023), [Web Content Accessibility Guidelines (WCAG) 2.2](https://www.w3.org/TR/WCAG22/), criteria 1.4.1, 1.4.3, 1.4.6 and 1.4.11. |
+| C1-S33 | Piepenbrock et al. (2013), [Positive display polarity is advantageous for both younger and older adults](https://doi.org/10.1080/00140139.2013.790485), *Ergonomics* 56(7), 1116–1124. |
 
 Weak sources consulted and not relied on: practitioner posts on webinar font sizes and slide pacing, university help-desk pages on Zoom's side-by-side mode, Zoom and Microsoft community forum threads.
 
