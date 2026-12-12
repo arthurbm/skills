@@ -106,7 +106,7 @@ Pieces that move follow the three rules in [MOTION.md](MOTION.md#three-rules) (f
 
 They are ambitious motion ([MOTION.md](MOTION.md#two-levels)): each goes on a slide the presenter picked, and only where its motion shows what the slide argues. Each entry below says what that is; when it shows nothing the slide needs, the slide changes instantly.
 
-Every piece but `Backdrop` takes the click count as `step` (`:step="$clicks"`), with `clicks:` in the slide's frontmatter set to its last step, the pattern of the template's stepped figure ([STRUCTURE.md](STRUCTURE.md#structure-components)). Its state is worked out from that count, so a click reached forward, backward or directly looks the same, and clicking fast lands where it should. Each one also handles the two cases Slidev leaves alone: in print (the PDF export, which renders each slide at its last click without waiting) and in the overview it takes its final state at once, and under reduced motion every step still happens with nothing moving across the slide. Check both with the measurement: `node scripts/measure.mjs --reduced-motion` measures every click as a viewer who asked for reduced motion sees it.
+Every piece but `Backdrop` takes the click count as `step` (`:step="$clicks"`), with `clicks:` in the slide's frontmatter set to its last step, the pattern of the template's stepped figure ([STRUCTURE.md](STRUCTURE.md#structure-components)). Its state is worked out from that count, so a click reached forward, backward or directly looks the same, and clicking fast lands where it should. Each one also handles the two cases Slidev leaves alone: in print (the PDF export, which renders each slide at its last click without waiting) and in the overview it takes its final state at once, and under reduced motion every step still happens with nothing moving across the slide. Check both on the Presentation: `node scripts/measure.mjs --reduced-motion` measures every click as a viewer who asked for reduced motion sees it, and the backup PDF shows each piece's slide as the export left it.
 
 A figure drawn inside a piece is the slide's own SVG, styled by the slide: give each colour a fallback (`stroke: var(--color-text, currentColor)`) so it keeps its strokes under another theme. In the editable PowerPoint export it stays a picture, as every SVG does ([DELIVERY.md](DELIVERY.md)).
 
@@ -158,7 +158,7 @@ Each command of the path after its first `M` is one stretch, so click k stands t
 </Zoom>
 ```
 
-Write the figure's elements inside the piece in the coordinates of a `width` by `height` canvas; the piece draws the SVG around them. Step 0 shows the whole figure, step k fills the view with region k, `[x, y, width, height]`. A text the view would cut is hidden while the view is there, so draw each region to hold whole the labels that matter in it. Text that reads in the whole figure reads closer in: set it at the floors there.
+Write the figure's elements inside the piece in the coordinates of a `width` by `height` canvas; the piece draws the SVG around them. Step 0 shows the whole figure, step k fills the view with region k, `[x, y, width, height]`. The last step is what the PDF and a late glance see, so when the point is the comparison, end on a region that holds both parts, or on the whole figure again (`[0, 0, width, height]`). A text the view would cut is hidden while the view is there, so draw each region to hold whole the labels that matter in it. Text that reads in the whole figure reads closer in: set it at the floors there.
 
 ### `NumberRoll`
 

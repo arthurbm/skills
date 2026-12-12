@@ -227,13 +227,13 @@ Walk grace along the table, one slot per click.
 -->
 
 ---
-clicks: 2
+clicks: 3
 source: Cormen et al., Introduction to Algorithms, 3rd ed., §11.4
 ---
 
 # Probing piles keys into runs, and a key that lands in a run walks to its end
 
-<Zoom :step="$clicks" :width="868" :height="320" :regions="[[60, 110, 448, 165], [436, 110, 448, 165]]" label="A sixteen-slot table with a run of six keys in slots 2 to 7 and two keys alone in slots 10 and 13">
+<Zoom :step="$clicks" :width="868" :height="320" :regions="[[60, 110, 448, 165], [436, 110, 448, 165], [0, 0, 868, 320]]" label="A sixteen-slot table with a run of six keys in slots 2 to 7 and two keys alone in slots 10 and 13">
   <g class="runs">
     <rect class="cell taken" x="134" y="130" width="300" height="56" />
     <rect class="cell taken" x="534" y="130" width="50" height="56" />
@@ -294,7 +294,9 @@ From afar the table is half empty. Up close, the keys sit together.
 
 [click] Over here the keys are alone: a key that lands here stops at once.
 
-50 seconds.
+[click] Back out: the same table, one run long and costly, the rest cheap.
+
+60 seconds.
 -->
 
 ---

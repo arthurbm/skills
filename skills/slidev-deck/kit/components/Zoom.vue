@@ -17,7 +17,9 @@
   shows; at step k the view fills with region k of `regions`, each `[x, y,
   width, height]` in the figure's coordinates and centred when its shape
   differs from the view's. Pass the click count as `step` and set `clicks:`
-  in the slide's frontmatter to the number of regions.
+  in the slide's frontmatter to the number of regions. The last region is the
+  frame print shows: end on one that holds the slide's point, or on the
+  whole figure, [0, 0, width, height].
 
   A text the view does not show whole is hidden while the view is there, so
   no label shows cut in half: draw each region so the labels that matter in

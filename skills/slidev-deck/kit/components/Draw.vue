@@ -98,8 +98,8 @@ watch(() => props.step, apply)
 }
 
 .draw :deep(.draw__stroke) {
-  stroke-dasharray: var(--draw-length) var(--draw-length);
-  stroke-dashoffset: var(--draw-length);
+  stroke-dasharray: var(--draw-length, none);
+  stroke-dashoffset: var(--draw-length, 0);
   opacity: 0;
 }
 
@@ -130,12 +130,12 @@ watch(() => props.step, apply)
 /* Going forward: each stroke in turn, in the order the figure is written. */
 .draw--moving :deep(.draw__stroke.is-drawn) {
   transition:
-    stroke-dashoffset calc(var(--draw-duration, 900ms) / var(--draw-count)) var(--draw-ease) calc(var(--draw-duration, 900ms) * var(--draw-order) / var(--draw-count)),
-    opacity 0ms linear calc(var(--draw-duration, 900ms) * var(--draw-order) / var(--draw-count));
+    stroke-dashoffset calc(var(--draw-duration, 900ms) / var(--draw-count, 1)) var(--draw-ease) calc(var(--draw-duration, 900ms) * var(--draw-order, 0) / var(--draw-count, 1)),
+    opacity 0ms linear calc(var(--draw-duration, 900ms) * var(--draw-order, 0) / var(--draw-count, 1));
 }
 
 .draw--moving :deep(.draw__fade.is-drawn) {
-  transition: opacity calc(var(--draw-duration, 900ms) / var(--draw-count)) var(--draw-ease) calc(var(--draw-duration, 900ms) * var(--draw-order) / var(--draw-count));
+  transition: opacity calc(var(--draw-duration, 900ms) / var(--draw-count, 1)) var(--draw-ease) calc(var(--draw-duration, 900ms) * var(--draw-order, 0) / var(--draw-count, 1));
 }
 
 @media (prefers-reduced-motion: reduce) {

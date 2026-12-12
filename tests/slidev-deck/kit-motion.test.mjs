@@ -387,6 +387,8 @@ for (const theme of THEMES) {
 }
 
 // --- Each piece, as its slide shows it ----------------------------------------
+//
+// Each runs under the three themes at once, as the rules above do.
 
 // The slides of the sample that use the piece, as Slidev reads them.
 async function slidesWith(dir, name) {
@@ -420,189 +422,199 @@ async function sampleClick(view, n, click, sample, arg) {
   }
 }
 
-for (const theme of THEMES) {
-  test(`under ${theme}, NumberRoll shows each value as text at its click, counting through the values between`, async () => {
-    const view = browsers[theme]
-    for (const slide of await slidesWith(dirs[theme], 'NumberRoll')) {
-      const rolls = [...slide.source.raw.matchAll(/<NumberRoll[^>]*:values="\[([^\]]+)\]"/g)].map(([, list]) => list.split(',').map(Number))
-      assert.ok(rolls.length > 0, `slide ${slide.number} gives NumberRoll its values`)
-      const format = (values, value) => {
-        const places = Math.max(...values.map((v) => (String(v).split('.')[1] ?? '').length))
-        return value.toLocaleString('en', { minimumFractionDigits: places, maximumFractionDigits: places })
-      }
-      const shown = () => view.slide().locator('.number-roll__value').allInnerTexts()
-      for (let click = 0; click < rolls[0].length; click++) {
-        await view.show(slide.number, click)
-        assert.deepEqual(await shown(), rolls.map((values) => format(values, values[click])), `slide ${slide.number}, click ${click}: each number reads as its value`)
-      }
-      for (let click = 1; click < rolls[0].length; click++) {
-        const seen = await sampleClick(view, slide.number, click, (page) => [...page.querySelectorAll('.number-roll__value')].map((el) => el.textContent))
-        rolls.forEach((values, i) => {
-          const passed = [...new Set(seen.map((texts) => Number(texts[i].replace(/,/g, ''))))]
-          const [from, to] = [values[click - 1], values[click]]
-          assert.ok(passed.some((value) => value > Math.min(from, to) && value < Math.max(from, to)), `slide ${slide.number}, click ${click}: number ${i + 1} counts through the values between ${from} and ${to}, saw ${passed.join(', ')}`)
-          assert.ok(passed.every((value, j) => j === 0 || Math.sign(value - passed[j - 1]) === Math.sign(to - from)), `slide ${slide.number}, click ${click}: number ${i + 1} only moves toward ${to}, saw ${passed.join(', ')}`)
-        })
-      }
+const numberRollRuns = underEveryTheme(async (theme) => {
+  const view = browsers[theme]
+  for (const slide of await slidesWith(dirs[theme], 'NumberRoll')) {
+    const rolls = [...slide.source.raw.matchAll(/<NumberRoll[^>]*:values="\[([^\]]+)\]"/g)].map(([, list]) => list.split(',').map(Number))
+    assert.ok(rolls.length > 0, `slide ${slide.number} gives NumberRoll its values`)
+    const format = (values, value) => {
+      const places = Math.max(...values.map((v) => (String(v).split('.')[1] ?? '').length))
+      return value.toLocaleString('en', { minimumFractionDigits: places, maximumFractionDigits: places })
     }
-  })
-}
-
-for (const theme of THEMES) {
-  test(`under ${theme}, Draw shows the strokes of each click from that click on, drawn one after another in the order they are written`, async () => {
-    const view = browsers[theme]
-    for (const slide of await slidesWith(dirs[theme], 'Draw')) {
-      await view.show(slide.number, 999)
-      const clicks = await view.page.evaluate(() => window.__slidev__.nav.clicksTotal)
-      for (let click = 0; click <= clicks; click++) {
-        await view.show(slide.number, click)
-        const marked = await view.slide().locator('[data-draw]').evaluateAll((els) => els.map((el) => {
-          const s = getComputedStyle(el)
-          return { at: Number(el.dataset.draw), seen: s.opacity === '1' && s.visibility !== 'hidden', drawn: !s.strokeDasharray || s.strokeDasharray === 'none' || parseFloat(s.strokeDashoffset) === 0 }
-        }))
-        assert.ok(marked.length > 0, `slide ${slide.number} marks what to draw`)
-        marked.forEach((el, i) => assert.equal(el.seen && el.drawn, el.at <= click, `slide ${slide.number}, click ${click}: element ${i + 1}, marked ${el.at}, is ${el.seen && el.drawn ? '' : 'not '}drawn`))
-      }
-      for (let click = 1; click <= clicks; click++) {
-        // When each element of this click starts to show: its stroke growing,
-        // or its opacity rising.
-        const seen = await sampleClick(view, slide.number, click, (page, click) => [...page.querySelectorAll(`[data-draw="${click}"]`)].map((el) => {
-          const s = getComputedStyle(el)
-          const length = parseFloat(s.strokeDasharray)
-          return parseFloat(s.opacity) > 0 && (!(length > 0) || parseFloat(s.strokeDashoffset) < length)
-        }), click)
-        const starts = seen[0].map((_, i) => seen.findIndex((frame) => frame[i]))
-        assert.ok(starts.every((frame) => frame >= 0), `slide ${slide.number}, click ${click}: every element of the click shows`)
-        assert.ok(starts.every((frame, i) => i === 0 || frame > starts[i - 1]), `slide ${slide.number}, click ${click}: each element starts after the one written before it (frames ${starts.join(', ')})`)
-      }
+    const shown = () => view.slide().locator('.number-roll__value').allInnerTexts()
+    for (let click = 0; click < rolls[0].length; click++) {
+      await view.show(slide.number, click)
+      assert.deepEqual(await shown(), rolls.map((values) => format(values, values[click])), `slide ${slide.number}, click ${click}: each number reads as its value`)
     }
-  })
-}
-
-for (const theme of THEMES) {
-  test(`under ${theme}, Travel stands its marker at the end of one more stretch of the path at each click, moving along the path`, async () => {
-    const view = browsers[theme]
-    for (const slide of await slidesWith(dirs[theme], 'Travel')) {
-      // The end of each command of the path, read from the slide's source.
-      const d = /data-travel-path[^>]*\sd="([^"]+)"/.exec(slide.source.raw)?.[1]
-      assert.ok(d, `slide ${slide.number} marks the path`)
-      const stops = d.match(/[a-df-z][^a-df-z]*/gi).map((command) => command.slice(1).trim().split(/[\s,]+/).slice(-2).map(Number))
-      // Where the marker's centre is, in the figure's coordinates.
-      const where = (page) => {
-        const marker = page.querySelector('[data-travel-marker]')
-        const svg = marker.ownerSVGElement
-        const dot = marker.querySelector('circle') ?? marker
-        const box = dot.getBoundingClientRect()
-        const p = new DOMPoint((box.left + box.right) / 2, (box.top + box.bottom) / 2).matrixTransform(svg.getScreenCTM().inverse())
-        return [p.x, p.y]
-      }
-      for (let click = 0; click < stops.length; click++) {
-        await view.show(slide.number, click)
-        const [x, y] = await view.slide().evaluate(where)
-        assert.ok(Math.hypot(x - stops[click][0], y - stops[click][1]) < 1, `slide ${slide.number}, click ${click}: the marker stands at (${stops[click]}), not (${x.toFixed(1)}, ${y.toFixed(1)})`)
-      }
-      for (let click = 1; click < stops.length; click++) {
-        const path = await sampleClick(view, slide.number, click, where)
-        const [[x0, y0], [x1, y1]] = [stops[click - 1], stops[click]]
-        // How far the marker strays from the straight line between the stops.
-        const away = Math.max(...path.map(([x, y]) => Math.abs((x1 - x0) * (y0 - y) - (x0 - x) * (y1 - y0)) / Math.hypot(x1 - x0, y1 - y0)))
-        assert.ok(away > 10, `slide ${slide.number}, click ${click}: the marker follows the path, not the straight line (it strays ${away.toFixed(1)})`)
-      }
-    }
-  })
-}
-
-for (const theme of THEMES) {
-  test(`under ${theme}, Zoom fills its view with the region of each click and hides every text it would cut`, async () => {
-    const view = browsers[theme]
-    for (const slide of await slidesWith(dirs[theme], 'Zoom')) {
-      const regions = JSON.parse(/:regions="(\[[^"]+\])"/.exec(slide.source.raw)?.[1] ?? '[]')
-      assert.ok(regions.length > 0, `slide ${slide.number} gives Zoom its regions`)
-      for (let click = 0; click <= regions.length; click++) {
-        await view.show(slide.number, click)
-        const shown = await view.slide().evaluate((page, region) => {
-          const svg = page.querySelector('svg.zoom')
-          const layer = svg.firstElementChild
-          const [W, H] = [svg.viewBox.baseVal.width, svg.viewBox.baseVal.height]
-          const [x, y, w, h] = region ?? [0, 0, W, H]
-          // The region's corners and the view's, in the slide's pixels.
-          const m = layer.getScreenCTM()
-          const corner = (px, py) => new DOMPoint(px, py).matrixTransform(m)
-          const view = svg.getBoundingClientRect()
-          const [a, b] = [corner(x, y), corner(x + w, y + h)]
-          const texts = [...layer.querySelectorAll('text')].map((text) => {
-            const r = text.getBoundingClientRect()
-            return {
-              text: text.textContent,
-              whole: r.left >= view.left - 1 && r.right <= view.right + 1 && r.top >= view.top - 1 && r.bottom <= view.bottom + 1,
-              seen: getComputedStyle(text).visibility !== 'hidden',
-            }
-          })
-          return { region: [a.x, a.y, b.x, b.y], view: [view.left, view.top, view.right, view.bottom], texts }
-        }, regions[click - 1] ?? null)
-        const [rl, rt, rr, rb] = shown.region
-        const [vl, vt, vr, vb] = shown.view
-        const fills = Math.abs(rl - vl) < 1.5 && Math.abs(rr - vr) < 1.5 ? 'width' : Math.abs(rt - vt) < 1.5 && Math.abs(rb - vb) < 1.5 ? 'height' : null
-        assert.ok(fills, `slide ${slide.number}, click ${click}: the region fills the view in width or height`)
-        assert.ok(Math.abs((rl + rr) / 2 - (vl + vr) / 2) < 1.5 && Math.abs((rt + rb) / 2 - (vt + vb) / 2) < 1.5, `slide ${slide.number}, click ${click}: the region is centred in the view`)
-        for (const text of shown.texts) assert.equal(text.seen, text.whole, `slide ${slide.number}, click ${click}: "${text.text}" is ${text.whole ? 'whole in view but hidden' : 'cut by the view but shown'}`)
-        assert.ok(shown.texts.some((text) => text.seen), `slide ${slide.number}, click ${click}: some text is in view`)
-      }
-    }
-  })
-}
-
-for (const theme of THEMES) {
-  test(`under ${theme}, Backdrop sits only on a cover or a section opener, drifts while its slide is shown, and is still everywhere else`, async () => {
-    const view = browsers[theme]
-    for (const slide of await slidesWith(dirs[theme], 'Backdrop')) {
-      assert.ok(['cover', 'section'].includes(slide.frontmatter.layout), `slide ${slide.number} is a cover or a section opener, not ${slide.frontmatter.layout ?? 'a content slide'}`)
-      const n = slide.number
-      // What the backdrop's lines of slide `n` are doing, wherever it is mounted.
-      const lines = () => view.page.evaluate(async (n) => {
-        const els = [...document.querySelectorAll(`.slidev-page-${n} .backdrop__line`)]
-        const at = () => els.map((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).e)
-        const before = at()
-        await new Promise((done) => setTimeout(done, 600))
-        return {
-          count: els.length,
-          states: [...new Set(els.flatMap((el) => el.getAnimations().map((a) => a.playState)))],
-          moved: at().some((x, i) => Math.abs(x - before[i]) > 0.01),
-          opacity: Math.max(...els.map((el) => parseFloat(getComputedStyle(el).opacity))),
-        }
-      }, n)
-
-      await view.show(n)
-      const shown = await lines()
-      assert.ok(shown.count > 0, `slide ${n} draws its lines`)
-      assert.deepEqual(shown.states, ['running'], `slide ${n}: the lines drift while the slide is shown`)
-      assert.ok(shown.moved, `slide ${n}: the lines move while the slide is shown`)
-      assert.ok(shown.opacity <= 0.3, `slide ${n}: the lines stay faint, at ${shown.opacity} opacity`)
-
-      // Slidev keeps the neighbouring slides mounted, and the overview draws
-      // every slide at once with none of them shown: the lines must not run
-      // in either.
-      const neighbour = n > 1 ? n - 1 : n + 1
-      await view.show(neighbour)
-      const beside = await lines()
-      assert.ok(beside.count > 0, `slide ${n} is still mounted beside slide ${neighbour}`)
-      assert.ok(!beside.states.includes('running') && !beside.moved, `slide ${n}: the lines stop while slide ${neighbour} is shown`)
-      await view.page.goto(`${view.url}/overview`)
-      await view.page.locator(`.slidev-page-${n} .backdrop__line`).first().waitFor({ state: 'attached', timeout: 60_000 })
-      const overview = await lines()
-      assert.ok(overview.count > 0, `slide ${n} is drawn in the overview`)
-      assert.ok(!overview.states.includes('running') && !overview.moved, `slide ${n}: the lines stop in the overview, where no slide is shown`)
-
-      const reduced = await withReducedMotion(view, async () => {
-        await view.show(n)
-        return lines()
+    for (let click = 1; click < rolls[0].length; click++) {
+      const seen = await sampleClick(view, slide.number, click, (page) => [...page.querySelectorAll('.number-roll__value')].map((el) => el.textContent))
+      rolls.forEach((values, i) => {
+        const passed = [...new Set(seen.map((texts) => Number(texts[i].replace(/,/g, ''))))]
+        const [from, to] = [values[click - 1], values[click]]
+        assert.ok(passed.some((value) => value > Math.min(from, to) && value < Math.max(from, to)), `slide ${slide.number}, click ${click}: number ${i + 1} counts through the values between ${from} and ${to}, saw ${passed.join(', ')}`)
+        assert.ok(passed.every((value, j) => j === 0 || Math.sign(value - passed[j - 1]) === Math.sign(to - from)), `slide ${slide.number}, click ${click}: number ${i + 1} only moves toward ${to}, saw ${passed.join(', ')}`)
       })
-      assert.deepEqual(reduced.states, [], `slide ${n}: with reduced motion requested, the lines have no animation`)
-      assert.ok(!reduced.moved, `slide ${n}: with reduced motion requested, the lines are still`)
-
-      await view.page.goto(`${view.url}/${n}?print=true`, { waitUntil: 'networkidle' })
-      const printed = await lines()
-      assert.ok(printed.count > 0 && printed.states.length === 0 && !printed.moved, `slide ${n}: in print the lines are still`)
     }
-  })
+  }
+})
+
+for (const theme of THEMES) {
+  test(`under ${theme}, NumberRoll shows each value as text at its click, counting through the values between`, () => numberRollRuns(theme))
+}
+
+const drawRuns = underEveryTheme(async (theme) => {
+  const view = browsers[theme]
+  for (const slide of await slidesWith(dirs[theme], 'Draw')) {
+    await view.show(slide.number, 999)
+    const clicks = await view.page.evaluate(() => window.__slidev__.nav.clicksTotal)
+    for (let click = 0; click <= clicks; click++) {
+      await view.show(slide.number, click)
+      const marked = await view.slide().locator('[data-draw]').evaluateAll((els) => els.map((el) => {
+        const s = getComputedStyle(el)
+        return { at: Number(el.dataset.draw), seen: s.opacity === '1' && s.visibility !== 'hidden', drawn: !s.strokeDasharray || s.strokeDasharray === 'none' || parseFloat(s.strokeDashoffset) === 0 }
+      }))
+      assert.ok(marked.length > 0, `slide ${slide.number} marks what to draw`)
+      marked.forEach((el, i) => assert.equal(el.seen && el.drawn, el.at <= click, `slide ${slide.number}, click ${click}: element ${i + 1}, marked ${el.at}, is ${el.seen && el.drawn ? '' : 'not '}drawn`))
+    }
+    for (let click = 1; click <= clicks; click++) {
+      // When each element of this click starts to show: its stroke growing,
+      // or its opacity rising.
+      const seen = await sampleClick(view, slide.number, click, (page, click) => [...page.querySelectorAll(`[data-draw="${click}"]`)].map((el) => {
+        const s = getComputedStyle(el)
+        const length = parseFloat(s.strokeDasharray)
+        return parseFloat(s.opacity) > 0 && (!(length > 0) || parseFloat(s.strokeDashoffset) < length)
+      }), click)
+      const starts = seen[0].map((_, i) => seen.findIndex((frame) => frame[i]))
+      assert.ok(starts.every((frame) => frame >= 0), `slide ${slide.number}, click ${click}: every element of the click shows`)
+      assert.ok(starts.every((frame, i) => i === 0 || frame > starts[i - 1]), `slide ${slide.number}, click ${click}: each element starts after the one written before it (frames ${starts.join(', ')})`)
+    }
+  }
+})
+
+for (const theme of THEMES) {
+  test(`under ${theme}, Draw shows the strokes of each click from that click on, drawn one after another in the order they are written`, () => drawRuns(theme))
+}
+
+const travelRuns = underEveryTheme(async (theme) => {
+  const view = browsers[theme]
+  for (const slide of await slidesWith(dirs[theme], 'Travel')) {
+    // The end of each command of the path, read from the slide's source.
+    const d = /data-travel-path[^>]*\sd="([^"]+)"/.exec(slide.source.raw)?.[1]
+    assert.ok(d, `slide ${slide.number} marks the path`)
+    const stops = d.match(/[a-df-z][^a-df-z]*/gi).map((command) => command.slice(1).trim().split(/[\s,]+/).slice(-2).map(Number))
+    // Where the marker's centre is, in the figure's coordinates.
+    const where = (page) => {
+      const marker = page.querySelector('[data-travel-marker]')
+      const svg = marker.ownerSVGElement
+      const dot = marker.querySelector('circle') ?? marker
+      const box = dot.getBoundingClientRect()
+      const p = new DOMPoint((box.left + box.right) / 2, (box.top + box.bottom) / 2).matrixTransform(svg.getScreenCTM().inverse())
+      return [p.x, p.y]
+    }
+    for (let click = 0; click < stops.length; click++) {
+      await view.show(slide.number, click)
+      const [x, y] = await view.slide().evaluate(where)
+      assert.ok(Math.hypot(x - stops[click][0], y - stops[click][1]) < 1, `slide ${slide.number}, click ${click}: the marker stands at (${stops[click]}), not (${x.toFixed(1)}, ${y.toFixed(1)})`)
+    }
+    for (let click = 1; click < stops.length; click++) {
+      const path = await sampleClick(view, slide.number, click, where)
+      const [[x0, y0], [x1, y1]] = [stops[click - 1], stops[click]]
+      // How far the marker strays from the straight line between the stops.
+      const away = Math.max(...path.map(([x, y]) => Math.abs((x1 - x0) * (y0 - y) - (x0 - x) * (y1 - y0)) / Math.hypot(x1 - x0, y1 - y0)))
+      assert.ok(away > 10, `slide ${slide.number}, click ${click}: the marker follows the path, not the straight line (it strays ${away.toFixed(1)})`)
+    }
+  }
+})
+
+for (const theme of THEMES) {
+  test(`under ${theme}, Travel stands its marker at the end of one more stretch of the path at each click, moving along the path`, () => travelRuns(theme))
+}
+
+const zoomRuns = underEveryTheme(async (theme) => {
+  const view = browsers[theme]
+  for (const slide of await slidesWith(dirs[theme], 'Zoom')) {
+    const regions = JSON.parse(/:regions="(\[[^"]+\])"/.exec(slide.source.raw)?.[1] ?? '[]')
+    assert.ok(regions.length > 0, `slide ${slide.number} gives Zoom its regions`)
+    for (let click = 0; click <= regions.length; click++) {
+      await view.show(slide.number, click)
+      const shown = await view.slide().evaluate((page, region) => {
+        const svg = page.querySelector('svg.zoom')
+        const layer = svg.firstElementChild
+        const [W, H] = [svg.viewBox.baseVal.width, svg.viewBox.baseVal.height]
+        const [x, y, w, h] = region ?? [0, 0, W, H]
+        // The region's corners and the view's, in the slide's pixels.
+        const m = layer.getScreenCTM()
+        const corner = (px, py) => new DOMPoint(px, py).matrixTransform(m)
+        const view = svg.getBoundingClientRect()
+        const [a, b] = [corner(x, y), corner(x + w, y + h)]
+        const texts = [...layer.querySelectorAll('text')].map((text) => {
+          const r = text.getBoundingClientRect()
+          return {
+            text: text.textContent,
+            whole: r.left >= view.left - 1 && r.right <= view.right + 1 && r.top >= view.top - 1 && r.bottom <= view.bottom + 1,
+            seen: getComputedStyle(text).visibility !== 'hidden',
+          }
+        })
+        return { region: [a.x, a.y, b.x, b.y], view: [view.left, view.top, view.right, view.bottom], texts }
+      }, regions[click - 1] ?? null)
+      const [rl, rt, rr, rb] = shown.region
+      const [vl, vt, vr, vb] = shown.view
+      const fills = Math.abs(rl - vl) < 1.5 && Math.abs(rr - vr) < 1.5 ? 'width' : Math.abs(rt - vt) < 1.5 && Math.abs(rb - vb) < 1.5 ? 'height' : null
+      assert.ok(fills, `slide ${slide.number}, click ${click}: the region fills the view in width or height`)
+      assert.ok(Math.abs((rl + rr) / 2 - (vl + vr) / 2) < 1.5 && Math.abs((rt + rb) / 2 - (vt + vb) / 2) < 1.5, `slide ${slide.number}, click ${click}: the region is centred in the view`)
+      for (const text of shown.texts) assert.equal(text.seen, text.whole, `slide ${slide.number}, click ${click}: "${text.text}" is ${text.whole ? 'whole in view but hidden' : 'cut by the view but shown'}`)
+      assert.ok(shown.texts.some((text) => text.seen), `slide ${slide.number}, click ${click}: some text is in view`)
+    }
+  }
+})
+
+for (const theme of THEMES) {
+  test(`under ${theme}, Zoom fills its view with the region of each click and hides every text it would cut`, () => zoomRuns(theme))
+}
+
+const backdropRuns = underEveryTheme(async (theme) => {
+  const view = browsers[theme]
+  for (const slide of await slidesWith(dirs[theme], 'Backdrop')) {
+    assert.ok(['cover', 'section'].includes(slide.frontmatter.layout), `slide ${slide.number} is a cover or a section opener, not ${slide.frontmatter.layout ?? 'a content slide'}`)
+    const n = slide.number
+    // What the backdrop's lines of slide `n` are doing, wherever it is mounted.
+    const lines = () => view.page.evaluate(async (n) => {
+      const els = [...document.querySelectorAll(`.slidev-page-${n} .backdrop__line`)]
+      const at = () => els.map((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).e)
+      const before = at()
+      await new Promise((done) => setTimeout(done, 600))
+      return {
+        count: els.length,
+        states: [...new Set(els.flatMap((el) => el.getAnimations().map((a) => a.playState)))],
+        moved: at().some((x, i) => Math.abs(x - before[i]) > 0.01),
+        opacity: Math.max(...els.map((el) => parseFloat(getComputedStyle(el).opacity))),
+      }
+    }, n)
+
+    await view.show(n)
+    const shown = await lines()
+    assert.ok(shown.count > 0, `slide ${n} draws its lines`)
+    assert.deepEqual(shown.states, ['running'], `slide ${n}: the lines drift while the slide is shown`)
+    assert.ok(shown.moved, `slide ${n}: the lines move while the slide is shown`)
+    assert.ok(shown.opacity <= 0.3, `slide ${n}: the lines stay faint, at ${shown.opacity} opacity`)
+
+    // Slidev keeps the neighbouring slides mounted, and the overview draws
+    // every slide at once with none of them shown: the lines must not run
+    // in either.
+    const neighbour = n > 1 ? n - 1 : n + 1
+    await view.show(neighbour)
+    const beside = await lines()
+    assert.ok(beside.count > 0, `slide ${n} is still mounted beside slide ${neighbour}`)
+    assert.ok(!beside.states.includes('running') && !beside.moved, `slide ${n}: the lines stop while slide ${neighbour} is shown`)
+    await view.page.goto(`${view.url}/overview`)
+    await view.page.locator(`.slidev-page-${n} .backdrop__line`).first().waitFor({ state: 'attached', timeout: 60_000 })
+    const overview = await lines()
+    assert.ok(overview.count > 0, `slide ${n} is drawn in the overview`)
+    assert.ok(!overview.states.includes('running') && !overview.moved, `slide ${n}: the lines stop in the overview, where no slide is shown`)
+
+    const reduced = await withReducedMotion(view, async () => {
+      await view.show(n)
+      return lines()
+    })
+    assert.deepEqual(reduced.states, [], `slide ${n}: with reduced motion requested, the lines have no animation`)
+    assert.ok(!reduced.moved, `slide ${n}: with reduced motion requested, the lines are still`)
+
+    await view.page.goto(`${view.url}/${n}?print=true`, { waitUntil: 'networkidle' })
+    const printed = await lines()
+    assert.ok(printed.count > 0 && printed.states.length === 0 && !printed.moved, `slide ${n}: in print the lines are still`)
+  }
+})
+
+for (const theme of THEMES) {
+  test(`under ${theme}, Backdrop sits only on a cover or a section opener, drifts while its slide is shown, and is still everywhere else`, () => backdropRuns(theme))
 }

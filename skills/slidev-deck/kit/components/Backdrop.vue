@@ -121,7 +121,7 @@ const paths = computed(() => {
   stroke: var(--backdrop-color, var(--slidev-theme-primary));
   stroke-linecap: round;
   opacity: var(--backdrop-opacity, 0.22);
-  animation: backdrop-drift var(--backdrop-duration, 36s) ease-in-out var(--backdrop-delay) infinite alternate;
+  animation: backdrop-drift var(--backdrop-duration, 36s) ease-in-out var(--backdrop-delay, 0s) infinite alternate;
 }
 
 .backdrop--paused .backdrop__line {
@@ -138,7 +138,7 @@ const paths = computed(() => {
   }
 
   to {
-    transform: translateX(var(--backdrop-drift));
+    transform: translateX(var(--backdrop-drift, 0px));
   }
 }
 
