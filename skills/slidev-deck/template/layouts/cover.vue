@@ -14,6 +14,7 @@
 
 <style scoped>
 .slidev-layout.cover {
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -28,7 +29,7 @@
   text-wrap: balance;
 }
 
-.cover__body :slotted(:not(h1)) {
+.cover__body :slotted(p) {
   margin: 0;
   color: var(--slide-cover-detail-color, currentColor);
   opacity: var(--slide-cover-detail-opacity, 0.75);
