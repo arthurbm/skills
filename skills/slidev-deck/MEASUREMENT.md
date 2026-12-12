@@ -40,7 +40,7 @@ One finding per check, per slide and click, listing the elements that fail it.
 | `contrast` | Text against what is painted behind it, with opacity and translucent backgrounds composed, falls below the threshold. |
 | `font-floor` | Text is smaller than its floor, in px on the canvas, after any scaling inside the slide. |
 
-**Main text or label.** Text in a paragraph, list item, quotation, heading or table cell is main text, held to `floor`. Code, the footer, captions, `<small>`, sub- and superscripts, SVG text and anything else are labels, held to `labelFloor`. Mark an element `data-measure="label"` when it is a label by role though it sits in a list (a progress trail, say). Math is measured at the size of the whole formula, not of its smaller scripts.
+**Main text or label.** Text defaults to `floor`, including prose in plain HTML. Code, the footer, captions, `<small>`, sub- and superscripts, and SVG text are labels, held to `labelFloor`. Mark an element `data-measure="label"` when it is a label by role though it sits in a list (a progress trail, say). Math is measured at the size of the whole formula, not of its smaller scripts.
 
 **Fixing a finding.** Overflow and text under the floor mean the slide holds too much: split it in two rather than shrink the text, because shrinking only moves the defect to the back row.
 
@@ -57,7 +57,7 @@ measure:
   footer: .slide-footer   # the footer element; false when there is none
 ```
 
-The defaults are the floors for a room nobody has measured. Set `floor` and `labelFloor` to the font floor agreed in `PRESENTATION.md`, which comes from the Setting ([SETTINGS.md](SETTINGS.md#font-floor)). A floor below the Setting's default carries its reason in that same field, because it is a risk taken for the back row, and the presenter should be the one taking it.
+Both floors are in px at a reference width of 980 px. The script scales them with `canvasWidth` so the text takes the same share of the image. The defaults are the floors for a room nobody has measured. Set `floor` and `labelFloor` to the font floor agreed in `PRESENTATION.md`, which comes from the Setting ([SETTINGS.md](SETTINGS.md#font-floor)). A floor below the Setting's default carries its reason in that same field, because it is a risk taken for the back row, and the presenter should be the one taking it.
 
 The template's footer carries the class `.slide-footer`. A Presentation with another footer names its selector here, so the collision check finds it.
 

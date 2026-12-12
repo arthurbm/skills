@@ -15,12 +15,27 @@ const presentations = {}
 before(async () => {
   presentations.sample = await sample('bare')
   presentations.defects = await assemble(templateDir, defectsDir)
-  // The same defects, in a Presentation that sets its own floor and threshold
-  // for text, low enough that the small print and the pale grey pass.
-  presentations.lowered = await assemble(templateDir, defectsDir)
-  const entry = join(presentations.lowered, 'slides.md')
-  const headmatter = 'measure:\n  floor: 14\n  contrast: 3\n'
-  await writeFile(entry, (await readFile(entry, 'utf8')).replace('layout: cover\n', `layout: cover\n${headmatter}`))
+  // At 1225 px the agreed 20 and 16 px floors become 25 and 20 px.
+  presentations.lowered = await assemble(templateDir)
+  await writeFile(join(presentations.lowered, 'slides.md'), `---
+theme: none
+canvasWidth: 1225
+footer: false
+measure:
+  floor: 20
+  labelFloor: 16
+  contrast: 3
+---
+
+<p style="font-size:25px;color:#888">At the adjusted floor and above the chosen contrast.</p>
+<small style="font-size:20px">At the label floor</small>
+
+---
+footer: false
+---
+
+<p style="font-size:24px">Below the adjusted floor</p>
+<small style="font-size:18px">Below the label floor</small>`)
   await Promise.all([presentations.defects, presentations.lowered].map(install))
 })
 
@@ -87,9 +102,8 @@ test('the Playwright browser Slidev exports with gives the same findings as agen
 
 test('a Presentation sets its own floor and thresholds, and the rest keep their defaults', async () => {
   const { report } = await measured('lowered', 'agent-browser')
-  assert.deepEqual(report.config, { floor: 14, labelFloor: 18, contrast: 3, footer: '.slide-footer' })
-  const checks = report.findings.map((finding) => finding.check)
-  assert.deepEqual(checks, ['overflow', 'overflow', 'cut-code', 'footer-collision'])
+  assert.deepEqual(report.config, { floor: 20, labelFloor: 16, contrast: 3, footer: '.slide-footer' })
+  assert.deepEqual(report.findings.map(({ slide, check, items }) => [slide, check, items.length]), [[2, 'font-floor', 2]])
 })
 
 test('screenshots are taken only when asked for: one of each slide at its final click', async () => {

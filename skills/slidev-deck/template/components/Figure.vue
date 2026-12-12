@@ -31,7 +31,7 @@ watch(url, () => { missing.value = false })
 <template>
   <figure class="slide-figure">
     <div class="slide-figure__frame">
-      <div v-if="missing" class="slide-figure__missing" role="img" :aria-label="alt || src">
+      <div v-if="missing" class="slide-figure__missing" data-measure="label" role="img" :aria-label="alt || src">
         Image missing: {{ src }}
       </div>
       <img v-else class="slide-figure__image" :src="url" :alt="alt" :style="{ objectFit: fit }" @error="missing = true">

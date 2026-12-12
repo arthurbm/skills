@@ -90,3 +90,15 @@ defect: footer-collision
 <div style="height: 390px"></div>
 
 This line sits on top of the footer.
+
+---
+defect: font-floor
+---
+
+<div style="font-size:18px">Body copy inside HTML still needs the main floor.</div>
+
+---
+defect: font-floor
+---
+
+<small style="font-size:16px">A label below its own floor</small>

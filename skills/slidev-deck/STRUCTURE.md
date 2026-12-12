@@ -28,7 +28,7 @@ Every component and layout the skill ships, the Kit's included, and every one wr
 
 - **Its own style, scoped.** It carries a `<style scoped>` block and uses none of the template's classes. Text written on the slide and passed into a layout is styled with `:slotted()`.
 - **Colour and font from the theme.** Text takes `currentColor` and the inherited font. The one colour every theme defines is Slidev's `--slidev-theme-primary`, used for marks, rules and bars, not for small text: under some themes it is too light to read.
-- **Sizes in px on the canvas** for anything the floors apply to (18 px for a label), because every theme's canvas is 980 px wide and the floors are measured there; `em` only for spacing that follows the text.
+- **Size text for the agreed floor.** Inherit body type or scale it in `em` so it follows the active theme. For a fixed size such as an 18 px label on a 980 px canvas, scale it with the canvas width. The [measurement](MEASUREMENT.md#floors-and-thresholds) catches both small inherited type and fixed sizes that fall short.
 - **Optional variables for adjustment**, named after the component (`--section-trail-color`) and always read with a fallback, `var(--section-trail-color, currentColor)`. It never reads a Preset's token (`--color-*`, `--font-*`) directly. The template connects the two in `styles/index.css`, where it sets each component's variables from its tokens; a Presentation with another theme sets them, or leaves the fallbacks.
 - **Labels marked.** Text that is a label by role but sits in a list item or paragraph (a trail, a caption) carries `data-measure="label"`, so the measurement holds it to the label floor ([MEASUREMENT.md](MEASUREMENT.md#what-it-reports)).
 

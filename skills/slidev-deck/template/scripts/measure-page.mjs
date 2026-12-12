@@ -227,9 +227,9 @@ export function inspect(config) {
     const size = fontSize(el)
     const role = inFooter(el) || el.closest('pre, code, kbd, samp, figcaption, small, sub, sup, svg, [data-measure="label"]')
       ? 'label'
-      : el.closest('p, li, blockquote, dd, dt, h1, h2, h3, h4, h5, h6, td, th') ? 'text' : 'label'
-    const floor = role === 'text' ? config.floor : config.labelFloor
-    if (size < floor - 0.25) report('font-floor', el, `${Math.round(size * 10) / 10} px, below the ${floor} px floor for ${role === 'text' ? 'main text' : 'code and labels'}`)
+      : 'text'
+    const floor = (role === 'text' ? config.floor : config.labelFloor) * W / 980
+    if (size < floor - 0.25) report('font-floor', el, `${Math.round(size * 10) / 10} px, below the ${Math.round(floor * 10) / 10} px floor for ${role === 'text' ? 'main text' : 'code and labels'}`)
   }
   for (const { el, rects } of painted) {
     for (const [side, by] of past(rects[0])) report('overflow', el, `${el.tagName.toLowerCase()} runs ${round(by)} px past ${side} of the slide`)
@@ -296,7 +296,8 @@ export function inspect(config) {
     const [light, dark] = [luminance(fore), luminance(back)].sort((a, b) => b - a)
     const ratio = (light + 0.05) / (dark + 0.05)
     const size = fontSize(el)
-    const large = size >= 24 || (size >= 18.66 && parseInt(style(el).fontWeight) >= 700)
+    const referenceSize = size * 980 / W
+    const large = referenceSize >= 24 || (referenceSize >= 18.66 && parseInt(style(el).fontWeight) >= 700)
     const threshold = large && config.contrastLarge != null ? config.contrastLarge : config.contrast
     if (ratio < threshold) report('contrast', el, `${hex(fore)} on ${hex(back)} is ${Math.floor(ratio * 100) / 100}:1, below ${threshold}:1`)
   }
