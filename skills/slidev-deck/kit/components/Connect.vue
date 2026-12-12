@@ -145,8 +145,8 @@ function measure() {
     // Each end leaves along its side for as far as the other end lies in
     // that direction, so the curve turns at the corner between them and never
     // runs past the other end into what lies beyond it.
-    const reach0 = Math.max(16, Math.abs((x3 - x0) * nx0 + (y3 - y0) * ny0))
-    const reach3 = Math.max(16, Math.abs((x0 - x3) * nx3 + (y0 - y3) * ny3))
+    const reach0 = Math.max(16, (x3 - x0) * nx0 + (y3 - y0) * ny0)
+    const reach3 = Math.max(16, (x0 - x3) * nx3 + (y0 - y3) * ny3)
     const d = `M${x0} ${y0} C${round(x0 + nx0 * reach0)} ${round(y0 + ny0 * reach0)} ${round(x3 + nx3 * reach3)} ${round(y3 + ny3 * reach3)} ${x3} ${y3}`
     return { d, from: start.mark, to: stop.mark }
   })
@@ -181,6 +181,7 @@ function watchSize(el) {
 const changed = new MutationObserver((records) => {
   if (records.some((record) => !root.value?.contains(record.target))) follow()
 })
+const events = ['transitionrun', 'animationstart', 'load', 'error']
 const moved = (event) => {
   if (!root.value?.contains(event.target)) follow()
 }
@@ -192,7 +193,7 @@ onMounted(() => {
   resized.observe(root.value)
   if (page) {
     changed.observe(page, { attributes: true, childList: true, subtree: true, characterData: true })
-    for (const type of ['transitionrun', 'animationstart']) page.addEventListener(type, moved, true)
+    for (const type of events) page.addEventListener(type, moved, true)
   }
   window.addEventListener('resize', moved)
   document.fonts.ready.then(() => follow())
@@ -207,7 +208,7 @@ onBeforeUnmount(() => {
   cancelAnimationFrame(frame)
   resized.disconnect()
   changed.disconnect()
-  if (page) for (const type of ['transitionrun', 'animationstart']) page.removeEventListener(type, moved, true)
+  if (page) for (const type of events) page.removeEventListener(type, moved, true)
   window.removeEventListener('resize', moved)
 })
 </script>

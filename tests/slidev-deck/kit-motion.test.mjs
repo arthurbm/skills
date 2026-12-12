@@ -689,6 +689,24 @@ const connectRuns = underEveryTheme(async (theme) => {
     // and right. The link follows at once, and the next click draws the next
     // link on the new layout.
     await view.show(n, 1)
+    // An unsized image changes position without touching either endpoint.
+    await view.page.route('**/late.svg', async (route) => {
+      await view.page.waitForTimeout(1100)
+      await route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60"></svg>' })
+    }, { times: 1 })
+    const shift = await view.slide().evaluate(async (page) => {
+      const code = page.querySelector('pre')
+      const top = code.getBoundingClientRect().top
+      const image = new Image()
+      image.style.display = 'block'
+      code.parentElement.before(image)
+      image.src = '/late.svg'
+      await image.decode()
+      return code.getBoundingClientRect().top - top
+    })
+    assert.ok(shift >= 60)
+    await view.page.waitForTimeout(300)
+    await onSlide('after an image loaded', 1)
     const movedBy = await view.slide().evaluate((page, [, to]) => {
       const target = page.querySelector(to)
       const block = target.closest('pre')?.parentElement ?? target
@@ -706,6 +724,17 @@ const connectRuns = underEveryTheme(async (theme) => {
       await view.settled(n, 2)
       await onSlide('after the layout changed', 2)
     }
+    // The link approaches the code from its right side even when the
+    // formula is far to the left. The bend must stay inside the slide.
+    await view.slide().evaluate((page, [from, to]) => {
+      for (const [el, x] of [[page.querySelector(from), 200], [page.querySelector(to), 880]]) {
+        el.style.display = 'inline-block'
+        el.style.transform = `translateX(${x + page.getBoundingClientRect().left - el.getBoundingClientRect().right}px)`
+      }
+    }, links[0])
+    await view.page.waitForTimeout(500)
+    assert.ok(await view.slide().evaluate((page) =>
+      page.querySelector('.connect__line').getBoundingClientRect().right <= page.getBoundingClientRect().right))
   }
   return problems
 })
