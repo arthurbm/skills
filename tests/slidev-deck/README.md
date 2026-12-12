@@ -39,7 +39,7 @@ Bare and the dark stage Preset are measured clean and built by `presets.test.mjs
 
 ## The defective content
 
-`defects/` is assembled the same way. It proves the measurement script, which is both a deliverable and the instrument: each slide after the cover holds one deliberate defect and declares it in its frontmatter, with `defect:` naming the check that must report it and `defectClick:` the click it appears at (0 when left out). A slide with no `defect:` must measure clean. To prove a new check, add a slide with the defect and its declaration.
+`defects/` is assembled the same way. It proves the measurement script, which is both a deliverable and the instrument: each defective slide declares its one defect in the frontmatter, with `defect:` naming the check that must report it and `defectClick:` the click it appears at (0 when left out). A slide with no `defect:` must measure clean. To prove a new check, add a slide with the defect and its declaration.
 
 `motion-defects/` proves the motion checks the same way: each slide with `motionDefect:` holds a piece that breaks one rule (a count kept by the piece instead of taken from the click; a move made the same under reduced motion; an entrance animated in print) and names the check that must flag it in `motionDefect:`. `kit-motion.test.mjs` copies its slides and pieces over a scaffolded template and expects each check to flag its slide and no other. To prove a new motion check, add a slide that breaks it.
 

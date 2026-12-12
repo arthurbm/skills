@@ -7,8 +7,8 @@
 // that follow the three rules of motion (forward and back, a still frame that
 // reads alone, reduced motion respected) take every slide of the sample that
 // uses one, so a motion piece added to `kit/` is covered with no change here.
-// They are proven on `motion-defects/`, whose slides each break one rule and
-// declare it. The tests after them are each piece's own behaviour, written
+// They are proven on `motion-defects/`, where each declared defect breaks
+// one rule. The tests after them are each piece's own behaviour, written
 // against what the slide shows.
 
 import assert from 'node:assert/strict'
@@ -306,7 +306,7 @@ test('the motion checks flag each piece that breaks a rule, and only the rule it
 // against its own dev server: the first test of a group starts the three runs,
 // and the test for each theme waits for its own.
 
-function underEveryTheme(check) {
+function underEveryVariant(check) {
   const runs = {}
   return (theme) => {
     for (const each of VARIANTS) runs[each] ??= check(each).then((value) => ({ value }), (error) => ({ error }))
@@ -318,7 +318,7 @@ function underEveryTheme(check) {
 }
 
 // Every difference found by `forwardAndBack`, slide by slide.
-const forwardAndBackRuns = underEveryTheme(async (theme) => {
+const forwardAndBackRuns = underEveryVariant(async (theme) => {
   const found = []
   for (const slide of await motionSlides(dirs[theme])) {
     found.push({ slide: `slide ${slide.number} (${slide.uses.map((piece) => piece.name).join(', ')})`, problems: await forwardAndBack(browsers[theme], slide.number) })
@@ -339,7 +339,7 @@ for (const theme of VARIANTS) {
 // template's own rule makes every reveal fade in place, so every slide with a
 // click is clicked through; under another theme only the motion pieces carry
 // the rule, so only their slides are.
-const reducedMotionRuns = underEveryTheme(async (theme) => {
+const reducedMotionRuns = underEveryVariant(async (theme) => {
   const view = browsers[theme]
   // Each browser the measurement drives asks for reduced motion its own way;
   // the dark stage Preset is measured with Playwright, the others with
@@ -367,7 +367,7 @@ for (const theme of VARIANTS) {
   })
 }
 
-const printRuns = underEveryTheme(async (theme) => {
+const printRuns = underEveryVariant(async (theme) => {
   const view = browsers[theme]
   const expected = new Map()
   for (const slide of await motionSlides(dirs[theme])) {
@@ -435,7 +435,7 @@ async function sampleKey(view, n, from, key, to, sample, arg) {
   }
 }
 
-const numberRollRuns = underEveryTheme(async (theme) => {
+const numberRollRuns = underEveryVariant(async (theme) => {
   const view = browsers[theme]
   for (const slide of await slidesWith(dirs[theme], 'NumberRoll')) {
     const rolls = [...slide.source.raw.matchAll(/<NumberRoll[^>]*:values="\[([^\]]+)\]"/g)].map(([, list]) => list.split(',').map(Number))
@@ -461,7 +461,7 @@ for (const theme of VARIANTS) {
   test(`under ${theme}, NumberRoll shows each value as text at its click, counting through the values between`, () => numberRollRuns(theme))
 }
 
-const drawRuns = underEveryTheme(async (theme) => {
+const drawRuns = underEveryVariant(async (theme) => {
   const view = browsers[theme]
   for (const slide of await slidesWith(dirs[theme], 'Draw')) {
     await view.show(slide.number, 999)
@@ -494,7 +494,7 @@ for (const theme of VARIANTS) {
   test(`under ${theme}, Draw shows the strokes of each click from that click on, drawn one after another in the order they are written`, () => drawRuns(theme))
 }
 
-const travelRuns = underEveryTheme(async (theme) => {
+const travelRuns = underEveryVariant(async (theme) => {
   const view = browsers[theme]
   for (const slide of await slidesWith(dirs[theme], 'Travel')) {
     // The end of each command of the path, read from the slide's source.
@@ -529,7 +529,7 @@ for (const theme of VARIANTS) {
   test(`under ${theme}, Travel stands its marker at the end of one more stretch of the path at each click, moving along the path`, () => travelRuns(theme))
 }
 
-const zoomRuns = underEveryTheme(async (theme) => {
+const zoomRuns = underEveryVariant(async (theme) => {
   const view = browsers[theme]
   for (const slide of await slidesWith(dirs[theme], 'Zoom')) {
     const regions = JSON.parse(/:regions="(\[[^"]+\])"/.exec(slide.source.raw)?.[1] ?? '[]')
@@ -634,7 +634,7 @@ function linkProblems(where, drawn, click, links) {
   return problems
 }
 
-const connectRuns = underEveryTheme(async (theme) => {
+const connectRuns = underEveryVariant(async (theme) => {
   const view = browsers[theme]
   const problems = []
   for (const slide of await slidesWith(dirs[theme], 'Connect')) {
@@ -757,7 +757,7 @@ function flipBoxes(page) {
 // The largest change of any side between two boxes.
 const shift = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])))
 
-const flipRuns = underEveryTheme(async (theme) => {
+const flipRuns = underEveryVariant(async (theme) => {
   const view = browsers[theme]
   const problems = []
   for (const slide of await slidesWith(dirs[theme], 'Flip')) {
@@ -814,7 +814,7 @@ for (const theme of VARIANTS) {
   })
 }
 
-const backdropRuns = underEveryTheme(async (theme) => {
+const backdropRuns = underEveryVariant(async (theme) => {
   const view = browsers[theme]
   for (const slide of await slidesWith(dirs[theme], 'Backdrop')) {
     assert.ok(['cover', 'section'].includes(slide.frontmatter.layout), `slide ${slide.number} is a cover or a section opener, not ${slide.frontmatter.layout ?? 'a content slide'}`)

@@ -9,7 +9,7 @@ layout: cover
 
 # Deliberate defects
 
-Each slide after this one holds one defect the measurement must report
+Some slides have one defect. The others should pass.
 
 <!--
 No defect here.
