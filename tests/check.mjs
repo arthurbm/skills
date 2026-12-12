@@ -6,11 +6,12 @@ import { describe } from 'node:test'
 import './resources.mjs'
 
 const root = new URL('./', import.meta.url)
-const files = (await readdir(root, { recursive: true })).filter((name) => name.endsWith('.test.mjs'))
+const full = process.argv.includes('--full')
+const files = (await readdir(root, { recursive: true }))
+  .filter((name) => name.endsWith('.test.mjs') && (full || !name.endsWith('.full.test.mjs')))
 
-// Start the two longest files first. Motion already drives three browsers
-// at once, so keep only two other files alongside it.
-const longest = ['slidev-deck/kit-motion.test.mjs', 'slidev-deck/presets.test.mjs']
+// Start the longest browser suites first when explicitly requested.
+const longest = ['slidev-deck/kit-motion.full.test.mjs', 'slidev-deck/presets.full.test.mjs']
 const priority = (file) => longest.includes(file) ? longest.indexOf(file) : longest.length
 describe('checks', { concurrency: 3 }, async () => {
   for (const file of files.sort((a, b) => priority(a) - priority(b))) {

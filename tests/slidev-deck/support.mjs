@@ -1,7 +1,7 @@
 // Helpers shared by the slidev-deck checks. Each one runs a real tool
 // (the `skills` CLI, pnpm, Slidev) in a temporary folder outside the repository.
 
-import { cp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { createServer } from 'node:net'
 import { join, relative, resolve } from 'node:path'
@@ -224,6 +224,7 @@ export async function useVariant(dir, name, root) {
 // Only one server may use a project's Vite cache. Each reader still gets
 // a fresh browser context, isolated before Slidev can sync with another tab.
 const servers = new Map()
+const serverOutput = new Map()
 export function serve(dir) {
   if (!servers.has(dir)) servers.set(dir, startServer(dir))
   return servers.get(dir)
@@ -242,7 +243,8 @@ export default routes => import.meta.env.DEV && !routes.some(route => route.path
   : routes
 `, { flag: 'wx' })
   const port = await freePort()
-  const { child, done, stop } = start(join(dir, 'node_modules/.bin/slidev'), ['--port', String(port), '--open', 'false'], dir)
+  const { child, done, stop, output } = start(join(dir, 'node_modules/.bin/slidev'), ['--port', String(port), '--open', 'false'], dir)
+  serverOutput.set(dir, output)
   const url = `http://localhost:${port}`
   const deadline = Date.now() + 120_000
   while (child.pid && child.exitCode === null && !child.signalCode && Date.now() < deadline) {
@@ -254,12 +256,36 @@ export default routes => import.meta.env.DEV && !routes.some(route => route.path
   throw new Error(`the dev server did not start:\n${stdout}\n${stderr}`)
 }
 
-export async function openSlides(dir) {
+export async function openSlides(dir, variant = 'defects') {
   const url = await serve(dir)
   const { chromium } = createRequire(join(dir, 'package.json'))('playwright-chromium')
   const { isolate, settle } = await import(pathToFileURL(join(dir, 'scripts/measure-page.mjs')).href)
   const browser = await launch(chromium)
   const page = await browser.newPage({ viewport: { width: 980, height: 552 }, colorScheme: 'light' })
+
+  const events = []
+  function record(message) {
+    events.push(message.slice(0, 500))
+    if (events.length > 20) events.shift()
+  }
+  page.on('pageerror', (error) => record(error.message))
+  page.on('console', (message) => {
+    if (message.type() === 'error' || /reload/i.test(message.text())) record(message.text())
+  })
+  page.on('framenavigated', (frame) => {
+    if (frame === page.mainFrame()) record(`navigation ${page.url()}`)
+  })
+  async function diagnose(t) {
+    const base = join(repoRoot, '.scratch', 'check-failures')
+    await mkdir(base, { recursive: true })
+    const folder = await mkdtemp(join(base, variant + '-'))
+    const { stdout, stderr } = serverOutput.get(dir)()
+    const tail = (text) => text.trim().split('\n').slice(-30).join('\n')
+    const log = [t.name, variant, page.url(), ...events, tail(stdout), tail(stderr)]
+    await writeFile(join(folder, 'browser.log'), log.join('\n'))
+    t.diagnostic(`Browser diagnostics: ${folder}`)
+    if (!page.isClosed()) await page.screenshot({ path: join(folder, 'slide.png'), timeout: 3000 })
+  }
 
   await page.addInitScript(isolate)
 
@@ -269,6 +295,7 @@ export async function openSlides(dir) {
   // A keyboard transition must succeed on this page. Only a direct visit
   // can retry by opening its URL again.
   async function settled(slide, click, timeout = 30_000) {
+    record(`waiting for slide ${slide}, click ${click}`)
     const result = await page.evaluate(settle, { slide, click, timeout })
     if (!result.ok) throw new Error(result.reason)
   }
@@ -286,10 +313,12 @@ export async function openSlides(dir) {
   return {
     url,
     page,
+    diagnose,
     // Slidev can mount the footer before it mounts the slide itself.
     slide: () => page.locator('.slidev-page-active:has(.slidev-layout)'),
     settled,
     async show(slide, click = 0) {
+      record(`opening slide ${slide}, click ${click}`)
       await open(slide, click)
       await visit(slide, click)
     },

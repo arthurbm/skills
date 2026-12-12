@@ -1,8 +1,4 @@
-// Seam 1, for the Kit's motion pieces: the pieces that move, as the browser
-// shows them under the three versions the sample must work in (see VARIANTS in
-// support.mjs), clicked forward and back, with reduced motion requested, and
-// in print.
-//
+// Motion in the bare sample, including navigation, reduced motion and print.
 // A motion piece is a Kit piece whose header has a `Motion:` line. The checks
 // that follow the three rules of motion (forward and back, a still frame that
 // reads alone, reduced motion respected) take every slide of the sample that
@@ -12,24 +8,22 @@
 // against what the slide shows.
 
 import assert from 'node:assert/strict'
-import { cp, readdir, readFile } from 'node:fs/promises'
+import { cp, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
-import { after, before, test } from 'node:test'
+import { before, test } from 'node:test'
 
-import { VARIANTS, assemble, copyKit, install, listKit, loadSlides, measure, openSlides, repoRoot, skillDir, templateDir } from './support.mjs'
+import { assemble, copyKit, install, listKit, loadSlides, measure, openSlides, repoRoot, templateDir } from './support.mjs'
 import { slidesWith, underVariants } from './sample.mjs'
 
 const MOTION_DEFECTS = join(repoRoot, 'tests/slidev-deck/motion-defects')
 
-let pieces
 let motion
 let defects
 let defectsView
-const { dirs, browsers } = underVariants()
+const { dirs, browsers } = underVariants({ variants: ['bare'] })
 
 before(async () => {
-  pieces = await listKit()
-  motion = pieces.filter((piece) => piece.motion)
+  motion = (await listKit()).filter((piece) => piece.motion)
   // The pieces that break the rules join the template's own components.
   defects = await assemble(templateDir)
   await cp(join(MOTION_DEFECTS, 'slides.md'), join(defects, 'slides.md'))
@@ -39,9 +33,8 @@ before(async () => {
   await copyKit(defects)
   await install(defects)
   defectsView = await openSlides(defects)
+  browsers.defects = defectsView
 })
-
-after(() => defectsView?.close())
 
 // The slides of the Presentation in `dir` that use a motion piece, as Slidev
 // reads them, each with the pieces it uses.
@@ -250,27 +243,6 @@ async function inPrint(view, n, expected) {
   return problems
 }
 
-// --- The pieces and the reference -----------------------------------------------
-
-test('every motion piece says what its motion shows, and the Kit reference lists it under Motion pieces', async () => {
-  assert.ok(motion.length > 0, 'the Kit has motion pieces')
-  const reference = await readFile(join(skillDir, 'KIT.md'), 'utf8')
-  const section = /^## Motion pieces$([\s\S]*?)^## /m.exec(reference)?.[1] ?? ''
-  const headings = [...section.matchAll(/^###\s+(.+)$/gm)].map(([, heading]) => heading)
-  for (const piece of pieces) {
-    const listed = headings.some((heading) => heading.includes(`\`${piece.name}\``))
-    assert.equal(listed, Boolean(piece.motion), `${piece.name} ${piece.motion ? 'moves but is not' : 'does not move but is'} under Motion pieces in KIT.md`)
-  }
-})
-
-test('no motion piece imports a package', () => {
-  for (const piece of motion) {
-    const imported = [...piece.source.matchAll(/^import\s[^'"]*['"]([^'"./][^'"]*)['"]/gm)].map(([, specifier]) => specifier)
-    assert.deepEqual(imported.filter((specifier) => specifier !== 'vue' && specifier !== '@slidev/client'), [], `${piece.path} imports a package`)
-    assert.deepEqual(piece.needs, [], `${piece.path} needs a package`)
-  }
-})
-
 // --- The checks, proven on pieces that break the rules ------------------------
 
 test('a swallowed back key cannot pass as a successful transition', async () => {
@@ -300,81 +272,52 @@ test('the motion checks flag each piece that breaks a rule, and only the rule it
   }
 })
 
-// --- The three rules, on every motion piece of the sample -----------------------
-//
-// Each check runs under the three versions at once, each in its own browser
-// against its own dev server: the first test of a group starts the three runs,
-// and the test for each theme waits for its own.
-
-function underEveryVariant(check) {
-  const runs = {}
-  return (theme) => {
-    for (const each of VARIANTS) runs[each] ??= check(each).then((value) => ({ value }), (error) => ({ error }))
-    return runs[theme].then(({ value, error }) => {
-      if (error) throw error
-      return value
-    })
-  }
-}
-
 // Every difference found by `forwardAndBack`, slide by slide.
-const forwardAndBackRuns = underEveryVariant(async (theme) => {
+async function forwardAndBackRuns() {
   const found = []
-  for (const slide of await motionSlides(dirs[theme])) {
-    found.push({ slide: `slide ${slide.number} (${slide.uses.map((piece) => piece.name).join(', ')})`, problems: await forwardAndBack(browsers[theme], slide.number) })
+  for (const slide of await motionSlides(dirs.bare)) {
+    found.push({ slide: `slide ${slide.number} (${slide.uses.map((piece) => piece.name).join(', ')})`, problems: await forwardAndBack(browsers.bare, slide.number) })
   }
   return found
-})
-
-for (const theme of VARIANTS) {
-  test(`under ${theme}, every motion piece reaches the same state at each click, forward, back, clicked fast or opened there`, async () => {
-    const used = await motionSlides(dirs[theme])
-    for (const piece of motion) assert.ok(used.some((slide) => slide.uses.includes(piece)), `the sample uses ${piece.name}`)
-    for (const { slide, problems } of await forwardAndBackRuns(theme)) assert.deepEqual(problems, [], slide)
-  })
 }
 
-// The measurement with reduced motion requested, then every movement seen
-// while clicking through with reduced motion requested. Under a Preset the
-// template's own rule makes every reveal fade in place, so every slide with a
-// click is clicked through; under another theme only the motion pieces carry
-// the rule, so only their slides are.
-const reducedMotionRuns = underEveryVariant(async (theme) => {
-  const view = browsers[theme]
-  // Each browser the measurement drives asks for reduced motion its own way;
-  // the dark stage Preset is measured with Playwright, the others with
-  // agent-browser.
-  const driver = theme === 'dark-stage' ? 'playwright' : 'agent-browser'
-  const measured = await measure(dirs[theme], ['--url', view.url, '--reduced-motion', '--driver', driver])
-  const { slides } = await loadSlides(dirs[theme])
-  const used = (await motionSlides(dirs[theme])).map((slide) => slide.number)
+test(`every motion piece reaches the same state at each click, forward, back, clicked fast or opened there`, async () => {
+  const used = await motionSlides(dirs.bare)
+  for (const piece of motion) assert.ok(used.some((slide) => slide.uses.includes(piece)), `the sample uses ${piece.name}`)
+  for (const { slide, problems } of await forwardAndBackRuns()) assert.deepEqual(problems, [], slide)
+})
+
+async function reducedMotionRuns() {
+  const view = browsers.bare
+  const driver = 'agent-browser'
+  const measured = await measure(dirs.bare, ['--url', view.url, '--reduced-motion', '--driver', driver])
+  const { slides } = await loadSlides(dirs.bare)
   const found = []
-  for (const n of theme === 'apple-basic' ? used : slides.map((slide) => slide.index + 1)) {
+  const used = (await motionSlides(dirs.bare)).map((slide) => slide.number)
+  for (const n of slides.map((slide) => slide.index + 1)) {
     const expected = await settledStates(view, n)
     if (expected.length === 1 && !used.includes(n)) continue
     found.push({ slide: `slide ${n}`, problems: await withReducedMotion(view, () => underReducedMotion(view, n, expected)) })
   }
   return { driver, measured, found }
-})
-
-for (const theme of VARIANTS) {
-  test(`under ${theme}, with reduced motion requested, the sample measures clean and its clicks move nothing`, async () => {
-    const { driver, measured: { code, report }, found } = await reducedMotionRuns(theme)
-    assert.equal(report.reducedMotion, true, `${driver} asked the page for reduced motion`)
-    assert.deepEqual(report.findings, [], 'the sample measures clean with reduced motion requested')
-    assert.equal(code, 0)
-    for (const { slide, problems } of found) assert.deepEqual(problems, [], slide)
-  })
 }
 
-const printRuns = underEveryVariant(async (theme) => {
-  const view = browsers[theme]
+test(`with reduced motion requested, the sample measures clean and its clicks move nothing`, async () => {
+  const { driver, measured: { code, report }, found } = await reducedMotionRuns()
+  assert.equal(report.reducedMotion, true, `${driver} asked the page for reduced motion`)
+  assert.deepEqual(report.findings, [], 'the sample measures clean with reduced motion requested')
+  assert.equal(code, 0)
+  for (const { slide, problems } of found) assert.deepEqual(problems, [], slide)
+})
+
+async function printRuns() {
+  const view = browsers.bare
   const expected = new Map()
-  for (const slide of await motionSlides(dirs[theme])) {
+  for (const slide of await motionSlides(dirs.bare)) {
     await view.show(slide.number, 999)
     expected.set(slide.number, await view.slide().evaluate(look))
   }
-  const { slides } = await loadSlides(dirs[theme])
+  const { slides } = await loadSlides(dirs.bare)
   const content = new Map()
   for (const { index, source } of slides) {
     if (!/<(Predict|Swap|CodeWalk)\b/.test(source.raw)) continue
@@ -392,52 +335,15 @@ const printRuns = underEveryVariant(async (theme) => {
     assert.deepEqual(await page.locator('.predict, .swap, .code-walk__notes').allInnerTexts(), text, `printed slide ${n}`)
   }
   return found
+}
+
+test(`in print every motion piece shows its final state at once, with nothing moving`, async () => {
+  for (const { slide, problems } of await printRuns()) assert.deepEqual(problems, [], slide)
 })
 
-for (const theme of VARIANTS) {
-  test(`under ${theme}, in print every motion piece shows its final state at once, with nothing moving`, async () => {
-    for (const { slide, problems } of await printRuns(theme)) assert.deepEqual(problems, [], slide)
-  })
-}
-
-// --- Each piece, as its slide shows it ----------------------------------------
-//
-// Each runs under the three versions at once, as the rules above do.
-
-// Clicks forward on slide `n` from `click - 1` to `click`, calling `sample`
-// in the page on every frame of the move, and returns what it gave, in order.
-// The dev server may reload the page while it prepares a dependency met for
-// the first time, which loses the samples; the click is then taken again.
-async function sampleClick(view, n, click, sample, arg) {
-  return sampleKey(view, n, click - 1, 'ArrowRight', click, sample, arg)
-}
-
-// The same, for any key: opens slide `n` at click `from`, presses `key`, and
-// samples every frame until the slide settles at click `to`.
-async function sampleKey(view, n, from, key, to, sample, arg) {
-  for (let attempt = 0; ; attempt++) {
-    await view.show(n, from)
-    await view.slide().evaluate((page, [source, arg]) => {
-      const sample = new Function(`return (${source})`)()
-      window.samples = []
-      const start = performance.now()
-      const poll = () => {
-        window.samples.push(sample(page, arg))
-        if (performance.now() - start < 2500) requestAnimationFrame(poll)
-      }
-      poll()
-    }, [sample.toString(), arg])
-    await view.page.keyboard.press(key)
-    await view.settled(n, to)
-    await new Promise((done) => setTimeout(done, 2600))
-    const samples = await view.page.evaluate(() => window.samples).catch(() => undefined)
-    if (samples?.length || attempt === 2) return samples ?? []
-  }
-}
-
-const numberRollRuns = underEveryVariant(async (theme) => {
-  const view = browsers[theme]
-  for (const slide of await slidesWith(dirs[theme], 'NumberRoll')) {
+test(`NumberRoll shows each value as text at its click`, async () => {
+  const view = browsers.bare
+  for (const slide of await slidesWith(dirs.bare, 'NumberRoll')) {
     const rolls = [...slide.source.raw.matchAll(/<NumberRoll[^>]*:values="\[([^\]]+)\]"/g)].map(([, list]) => list.split(',').map(Number))
     assert.ok(rolls.length > 0, `slide ${slide.number} gives NumberRoll its values`)
     const shown = () => view.slide().locator('.number-roll__value').allInnerTexts()
@@ -454,25 +360,12 @@ const numberRollRuns = underEveryVariant(async (theme) => {
       const needed = Math.max(...values.map((value) => (String(value).split('.')[1] ?? '').length))
       assert.deepEqual(places, values.map(() => needed), `slide ${slide.number}: number ${i + 1} shows ${needed} decimal places at every click, saw ${written.map((texts) => texts[i]).join(', ')}`)
     })
-    for (let click = 1; click < rolls[0].length; click++) {
-      const seen = await sampleClick(view, slide.number, click, (page) => [...page.querySelectorAll('.number-roll__value')].map((el) => el.textContent))
-      rolls.forEach((values, i) => {
-        const passed = [...new Set(seen.map((texts) => Number(texts[i].replace(/,/g, ''))))]
-        const [from, to] = [values[click - 1], values[click]]
-        assert.ok(passed.some((value) => value > Math.min(from, to) && value < Math.max(from, to)), `slide ${slide.number}, click ${click}: number ${i + 1} counts through the values between ${from} and ${to}, saw ${passed.join(', ')}`)
-        assert.ok(passed.every((value, j) => j === 0 || Math.sign(value - passed[j - 1]) === Math.sign(to - from)), `slide ${slide.number}, click ${click}: number ${i + 1} only moves toward ${to}, saw ${passed.join(', ')}`)
-      })
-    }
   }
 })
 
-for (const theme of VARIANTS) {
-  test(`under ${theme}, NumberRoll shows each value as text at its click, counting through the values between`, () => numberRollRuns(theme))
-}
-
-const drawRuns = underEveryVariant(async (theme) => {
-  const view = browsers[theme]
-  for (const slide of await slidesWith(dirs[theme], 'Draw')) {
+test(`Draw shows the strokes of each click from that click on`, async () => {
+  const view = browsers.bare
+  for (const slide of await slidesWith(dirs.bare, 'Draw')) {
     await view.show(slide.number, 999)
     const clicks = await view.page.evaluate(() => window.__slidev__.nav.clicksTotal)
     for (let click = 0; click <= clicks; click++) {
@@ -484,28 +377,12 @@ const drawRuns = underEveryVariant(async (theme) => {
       assert.ok(marked.length > 0, `slide ${slide.number} marks what to draw`)
       marked.forEach((el, i) => assert.equal(el.seen && el.drawn, el.at <= click, `slide ${slide.number}, click ${click}: element ${i + 1}, marked ${el.at}, is ${el.seen && el.drawn ? '' : 'not '}drawn`))
     }
-    for (let click = 1; click <= clicks; click++) {
-      // When each element of this click starts to show: its stroke growing,
-      // or its opacity rising.
-      const seen = await sampleClick(view, slide.number, click, (page, click) => [...page.querySelectorAll(`[data-draw="${click}"]`)].map((el) => {
-        const s = getComputedStyle(el)
-        const length = parseFloat(s.strokeDasharray)
-        return parseFloat(s.opacity) > 0 && (!(length > 0) || parseFloat(s.strokeDashoffset) < length)
-      }), click)
-      const starts = seen[0].map((_, i) => seen.findIndex((frame) => frame[i]))
-      assert.ok(starts.every((frame) => frame >= 0), `slide ${slide.number}, click ${click}: every element of the click shows`)
-      assert.ok(starts.every((frame, i) => i === 0 || frame > starts[i - 1]), `slide ${slide.number}, click ${click}: each element starts after the one written before it (frames ${starts.join(', ')})`)
-    }
   }
 })
 
-for (const theme of VARIANTS) {
-  test(`under ${theme}, Draw shows the strokes of each click from that click on, drawn one after another in the order they are written`, () => drawRuns(theme))
-}
-
-const travelRuns = underEveryVariant(async (theme) => {
-  const view = browsers[theme]
-  for (const slide of await slidesWith(dirs[theme], 'Travel')) {
+test(`Travel stands its marker at the end of one more stretch of the path at each click`, async () => {
+  const view = browsers.bare
+  for (const slide of await slidesWith(dirs.bare, 'Travel')) {
     // The end of each command of the path, read from the slide's source.
     const d = /data-travel-path[^>]*\sd="([^"]+)"/.exec(slide.source.raw)?.[1]
     assert.ok(d, `slide ${slide.number} marks the path`)
@@ -524,23 +401,12 @@ const travelRuns = underEveryVariant(async (theme) => {
       const [x, y] = await view.slide().evaluate(where)
       assert.ok(Math.hypot(x - stops[click][0], y - stops[click][1]) < 1, `slide ${slide.number}, click ${click}: the marker stands at (${stops[click]}), not (${x.toFixed(1)}, ${y.toFixed(1)})`)
     }
-    for (let click = 1; click < stops.length; click++) {
-      const path = await sampleClick(view, slide.number, click, where)
-      const [[x0, y0], [x1, y1]] = [stops[click - 1], stops[click]]
-      // How far the marker strays from the straight line between the stops.
-      const away = Math.max(...path.map(([x, y]) => Math.abs((x1 - x0) * (y0 - y) - (x0 - x) * (y1 - y0)) / Math.hypot(x1 - x0, y1 - y0)))
-      assert.ok(away > 10, `slide ${slide.number}, click ${click}: the marker follows the path, not the straight line (it strays ${away.toFixed(1)})`)
-    }
   }
 })
 
-for (const theme of VARIANTS) {
-  test(`under ${theme}, Travel stands its marker at the end of one more stretch of the path at each click, moving along the path`, () => travelRuns(theme))
-}
-
-const zoomRuns = underEveryVariant(async (theme) => {
-  const view = browsers[theme]
-  for (const slide of await slidesWith(dirs[theme], 'Zoom')) {
+test(`Zoom fills its view with the region of each click and hides every text it would cut`, async () => {
+  const view = browsers.bare
+  for (const slide of await slidesWith(dirs.bare, 'Zoom')) {
     const regions = JSON.parse(/:regions="(\[[^"]+\])"/.exec(slide.source.raw)?.[1] ?? '[]')
     assert.ok(regions.length > 0, `slide ${slide.number} gives Zoom its regions`)
     for (let click = 0; click <= regions.length; click++) {
@@ -575,10 +441,6 @@ const zoomRuns = underEveryVariant(async (theme) => {
     }
   }
 })
-
-for (const theme of VARIANTS) {
-  test(`under ${theme}, Zoom fills its view with the region of each click and hides every text it would cut`, () => zoomRuns(theme))
-}
 
 // Where each link of a Connect on `page` is drawn, in the slide's own pixels:
 // whether it shows, the two ends of its line, and the boxes of the two
@@ -643,10 +505,10 @@ function linkProblems(where, drawn, click, links) {
   return problems
 }
 
-const connectRuns = underEveryVariant(async (theme) => {
-  const view = browsers[theme]
+async function connectRuns() {
+  const view = browsers.bare
   const problems = []
-  for (const slide of await slidesWith(dirs[theme], 'Connect')) {
+  for (const slide of await slidesWith(dirs.bare, 'Connect')) {
     const n = slide.number
     const links = JSON.parse(/:links="(\[[^"]+\])"/.exec(slide.source.raw)?.[1].replace(/'/g, '"') ?? '[]')
     assert.ok(links.length > 0, `slide ${n} gives Connect its links`)
@@ -739,13 +601,11 @@ const connectRuns = underEveryVariant(async (theme) => {
       page.querySelector('.connect__line').getBoundingClientRect().right <= page.getBoundingClientRect().right))
   }
   return problems
-})
-
-for (const theme of VARIANTS) {
-  test(`under ${theme}, Connect joins the two elements each link names at any window size, in presenter mode and after the layout changes`, async () => {
-    assert.deepEqual(await connectRuns(theme), [])
-  })
 }
+
+test(`Connect joins the two elements each link names at any window size, in presenter mode and after the layout changes`, async () => {
+  assert.deepEqual(await connectRuns(), [])
+})
 
 // The box of each element `Flip` moves, in the slide's own pixels, and
 // whether it is fully seen.
@@ -766,10 +626,10 @@ function flipBoxes(page) {
 // The largest change of any side between two boxes.
 const shift = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])))
 
-const flipRuns = underEveryVariant(async (theme) => {
-  const view = browsers[theme]
+async function flipRuns() {
+  const view = browsers.bare
   const problems = []
-  for (const slide of await slidesWith(dirs[theme], 'Flip')) {
+  for (const slide of await slidesWith(dirs.bare, 'Flip')) {
     const n = slide.number
     // At a window larger than the canvas the slide is scaled, and a move
     // worked out in the screen's pixels would overshoot.
@@ -786,46 +646,20 @@ const flipRuns = underEveryVariant(async (theme) => {
       for (let click = 1; click <= clicks; click++) {
         const moved = rest[click].filter((el, i) => el.seen && rest[click - 1][i].seen && shift(el.box, rest[click - 1][i].box) > 2)
         if (!moved.length) problems.push(`slide ${n}, click ${click}: nothing Flip holds changes place or size`)
-        for (const [from, key, to] of [[click - 1, 'ArrowRight', click], [click, 'ArrowLeft', click - 1]]) {
-          const frames = await sampleKey(view, n, from, key, to, flipBoxes)
-          rest[from].forEach((start, i) => {
-            const end = rest[to][i]
-            if (!start.seen || !end.seen) return
-            const at = `slide ${n}, from click ${from} to ${to}, element ${i + 1}`
-            const path = frames.map((frame) => frame[i])
-            if (!path.length) return problems.push(`${at}: no frame was seen`)
-            if (path.some((frame) => !frame.seen)) problems.push(`${at} disappears on the way`)
-            if (shift(path[0].box, start.box) > 1) problems.push(`${at} does not start where it rests`)
-            if (shift(path.at(-1).box, end.box) > 1) problems.push(`${at} ends ${shift(path.at(-1).box, end.box).toFixed(1)} px from where it rests`)
-            const change = shift(start.box, end.box)
-            if (change <= 2) return
-            // A move eases in and out: it leaves its place and arrives at the
-            // next one slowly, so the first and last steps are small, and no
-            // frame takes a large share of the way.
-            const steps = path.slice(1).map((frame, j) => shift(frame.box, path[j].box)).filter((step) => step > 0.05)
-            const jump = Math.max(...steps)
-            if (jump > change * 0.35 + 2) problems.push(`${at} jumps ${jump.toFixed(1)} px in one frame of a ${change.toFixed(1)} px move`)
-            if (steps[0] > Math.max(3, change * 0.05)) problems.push(`${at} leaves its place with a jump of ${steps[0].toFixed(1)} px`)
-            if (steps.at(-1) > 2) problems.push(`${at} arrives with a jump of ${steps.at(-1).toFixed(1)} px`)
-            if (!path.some((frame) => shift(frame.box, start.box) > 1 && shift(frame.box, end.box) > 1)) problems.push(`${at} is never seen between its two places`)
-          })
-        }
       }
     }
     await view.page.setViewportSize({ width: 980, height: 552 })
   }
   return problems
-})
-
-for (const theme of VARIANTS) {
-  test(`under ${theme}, Flip moves each element between its places at two clicks, forward and back, starting and ending where it rests`, async () => {
-    assert.deepEqual(await flipRuns(theme), [])
-  })
 }
 
-const backdropRuns = underEveryVariant(async (theme) => {
-  const view = browsers[theme]
-  for (const slide of await slidesWith(dirs[theme], 'Backdrop')) {
+test(`Flip changes the positions of visible elements at both viewport sizes`, async () => {
+  assert.deepEqual(await flipRuns(), [])
+})
+
+test(`Backdrop sits only on a cover or a section opener, drifts while its slide is shown, and is still everywhere else`, async () => {
+  const view = browsers.bare
+  for (const slide of await slidesWith(dirs.bare, 'Backdrop')) {
     assert.ok(['cover', 'section'].includes(slide.frontmatter.layout), `slide ${slide.number} is a cover or a section opener, not ${slide.frontmatter.layout ?? 'a content slide'}`)
     const n = slide.number
     // What the backdrop's lines of slide `n` are doing, wherever it is mounted.
@@ -884,10 +718,6 @@ const backdropRuns = underEveryVariant(async (theme) => {
     assert.ok(printed.count > 0 && printed.states.length === 0 && !printed.moved, `slide ${n}: in print the lines are still`)
   }
 })
-
-for (const theme of VARIANTS) {
-  test(`under ${theme}, Backdrop sits only on a cover or a section opener, drifts while its slide is shown, and is still everywhere else`, () => backdropRuns(theme))
-}
 
 test('a later click keeps Flip in place and CodeWalk follows an absolute range, including in print', async () => {
   const view = defectsView

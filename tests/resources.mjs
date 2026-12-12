@@ -55,7 +55,7 @@ export function start(cmd, args, cwd, env = {}) {
     try { await done } finally { clearTimeout(timer) }
   }
   if (child.pid) children.add(stop)
-  return { child, done, stop }
+  return { child, done, stop, output: () => ({ stdout, stderr }) }
 }
 
 async function cleanup() {

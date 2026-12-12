@@ -45,20 +45,25 @@ Each skill lives in [`skills/`](skills/) and starts with a `SKILL.md`. Skills ad
 
 ### Run the checks
 
-You'll need Node.js 22 or later, pnpm and `agent-browser` on your PATH. If you haven't set up the browser yet, run these commands once.
+Use Node.js 22 or later, Git and pnpm. From the repository root, run `pnpm check` for the same checks as CI. It checks tracked text for private data, installs the skills in a temporary project, checks the Slidev files and builds both the scaffold and the example. The first run needs network access. No browser setup is required.
+
+To check the Git index before committing, enable the repository hook once per clone. If you use a custom hooks directory, call `.githooks/pre-commit` from your existing hook instead.
+
+```sh
+git config --local core.hooksPath .githooks
+```
+
+The hook reports filenames for local home paths, private key headers and common GitHub token formats. It skips binary files. Review files for other private information before publishing.
+
+For changes to rendering, interaction, measurement or delivery, run the optional `pnpm check:full`. It includes the essentials and adds browser and export checks. Install `agent-browser` and its browser once.
 
 ```sh
 npm install -g agent-browser
 agent-browser install
+pnpm check:full
 ```
 
-From the repository root, run the full suite.
-
-```sh
-pnpm check
-```
-
-The checks install the skills in a temporary project, build sample Presentations and test them in a browser. The first run needs network access to download the skills CLI, Slidev and Chromium. See [test coverage and individual checks](tests/slidev-deck/README.md).
+See [coverage, individual tests and failure logs](tests/slidev-deck/README.md).
 
 ## License
 

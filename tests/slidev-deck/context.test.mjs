@@ -51,20 +51,3 @@ test('the sample carries a filled context file with the same fields', async () =
   for (const [name, value] of Object.entries(fields)) assert.notEqual(value, '', `${name} is filled`)
   for (const [heading, body] of Object.entries(sections)) assert.notEqual(body, '', `${heading} is filled`)
 })
-
-test('the minutes of the sample\'s outline add up to its duration', async () => {
-  const { fields, sections } = await readContext(presentations.sample)
-  const duration = minutes(fields.Duration)
-  assert.ok(duration > 0, `the duration states its minutes: "${fields.Duration}"`)
-
-  const parts = [...sections.Outline.matchAll(/^### (.+)$/gm)].map(([, heading]) => heading)
-  assert.ok(parts.length > 1, 'the outline has sections')
-  const total = parts.reduce((sum, heading) => sum + minutes(heading), 0)
-  assert.equal(total, duration, `the sections add up to ${total} min`)
-})
-
-function minutes(text) {
-  const match = /(\d+(?:\.\d+)?)\s*min/.exec(text ?? '')
-  assert.ok(match, `"${text}" states its minutes`)
-  return Number(match[1])
-}

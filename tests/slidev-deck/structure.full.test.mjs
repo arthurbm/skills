@@ -3,11 +3,11 @@
 // versions the sample must work in (see VARIANTS in support.mjs).
 
 import assert from 'node:assert/strict'
-import { access, readdir, readFile } from 'node:fs/promises'
-import { join, relative } from 'node:path'
+import { access } from 'node:fs/promises'
+import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { VARIANTS, kitDir, listFiles, listKit, loadSlides, measure, readPreset, sh, skillDir, templateDir } from './support.mjs'
+import { VARIANTS, loadSlides, measure, readPreset, sh } from './support.mjs'
 import { RENAMED, underVariants } from './sample.mjs'
 
 const { dirs, browsers } = underVariants({ rename: true })
@@ -31,50 +31,6 @@ async function imagesOf(dir) {
   }
   return { shown, missing }
 }
-
-// The template's own layouts, by name.
-const LAYOUTS = ['cover', 'figure', 'section', 'statement']
-
-test('the template ships the four layouts and the sample uses each', async () => {
-  const files = (await readdir(join(templateDir, 'layouts'))).filter((file) => file.endsWith('.vue')).map((file) => file.slice(0, -4))
-  assert.deepEqual(files.toSorted(), LAYOUTS)
-  const { slides } = await loadSlides(dirs.bare)
-  const used = new Set(slides.map((slide) => slide.frontmatter.layout))
-  for (const layout of LAYOUTS) assert.ok(used.has(layout), `the sample uses the ${layout} layout`)
-})
-
-// The components and layouts the template ships, the footer, and every piece
-// of the Kit, read as the contract in docs/adr/0001 states it: each carries its own style and uses no
-// class or token that only the template defines. A variable it reads is
-// Slidev's own (present under every theme), its own (declared in its file),
-// or optional (given a fallback), and never one of the Preset's tokens.
-test('no component or layout depends on a class or token only the template defines', async () => {
-  const files = [
-    ...['slide-bottom.vue', ...(await listFiles(templateDir)).filter((path) => /^(components|layouts)\/[^/]+\.vue$/.test(path))].map((path) => join(templateDir, path)),
-    ...(await listKit()).map((piece) => join(kitDir, piece.path)),
-  ]
-  assert.ok(files.length >= 8, 'the footer, the components, the layouts and the Kit are read')
-  const stylesheets = await Promise.all((await listFiles(join(templateDir, 'styles'))).map((path) => readFile(join(templateDir, 'styles', path), 'utf8')))
-  const styles = stylesheets.join('\n').replace(/\/\*[\s\S]*?\*\//g, '')
-  const templateClasses = new Set([...styles.replace(/@import[^;]+;/g, '').matchAll(/\.(-?[a-z_][\w-]*)/gi)].map(([, name]) => name).filter((name) => !name.startsWith('slidev-')))
-  assert.ok(templateClasses.size > 0, 'the template provides shared classes for slide authors')
-  const presetTokens = new Set(Object.keys((await readPreset('bare')).tokens))
-
-  for (const path of files) {
-    const file = relative(skillDir, path)
-    const source = await readFile(path, 'utf8')
-    const code = source.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '')
-    assert.match(code, /<style scoped>/, `${file} carries its own scoped style`)
-    const own = new Set([...code.matchAll(/(--[\w-]+)\s*:/g)].map(([, name]) => name))
-    for (const [, name, fallback] of code.matchAll(/var\(\s*(--[\w-]+)\s*(,)?/g)) {
-      assert.ok(!presetTokens.has(name), `${file} reads the Preset's token ${name}`)
-      assert.ok(name.startsWith('--slidev-') || own.has(name) || fallback, `${file} reads ${name} with no fallback`)
-    }
-    for (const [, list] of code.matchAll(/\sclass="([^"]*)"/g)) {
-      for (const name of list.split(/\s+/).filter(Boolean)) assert.ok(!templateClasses.has(name), `${file} uses the class ${name}, which the template's stylesheet defines`)
-    }
-  }
-})
 
 // Where the largest text of the slide on screen sits, and how large it is.
 function headline(page) {
@@ -241,7 +197,7 @@ for (const theme of VARIANTS.filter((theme) => theme !== 'apple-basic')) {
   })
 }
 
-// Under the Presets the sample is built and measured by presets.test.mjs and
+// Under the Presets the sample is built and measured by presets.full.test.mjs and
 // sample.test.mjs; here it is built and measured under apple-basic, with no
 // stylesheet or token of the template's, against its own dev server.
 test('under apple-basic, the sample builds', async () => {

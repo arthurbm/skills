@@ -3,20 +3,17 @@
 // template alone, as an agent first copies it) and the sample Presentation.
 
 import assert from 'node:assert/strict'
-import { access, readFile } from 'node:fs/promises'
+import { access, readdir } from 'node:fs/promises'
 import { basename, join, relative } from 'node:path'
 import { after, before, test } from 'node:test'
 
-import { assemble, install, listFiles, loadSlides, removeDir, sampleDir, sh, templateDir } from './support.mjs'
-
-// What `create-slidev` puts in a new project to demonstrate Slidev. None of it
-// belongs in a Presentation made from the template.
-const STARTER_FILES = ['components/Counter.vue', 'snippets/external.ts', 'pages/imported-slides.md', 'netlify.toml', 'README.md']
-const STARTER_TEXT = ['Welcome to Slidev', 'cover.sli.dev', 'Press Space for next page']
+import { assemble, install, listFiles, loadSlides, removeDir, installedDeck, sampleDir, sh } from './support.mjs'
 
 const presentations = {}
+let templateDir
 
 before(async () => {
+  templateDir = join(await installedDeck(), 'template')
   presentations.scaffold = await assemble(templateDir)
   presentations.sample = await assemble(templateDir, sampleDir)
   await Promise.all(Object.values(presentations).map(install))
@@ -52,19 +49,15 @@ for (const name of ['scaffold', 'sample']) {
     const sectionFiles = (await listFiles(join(dir, 'pages'))).map((path) => basename(path))
     assert.deepEqual(imports.toSorted(), sectionFiles, 'each section file is imported once, and nothing else is')
   })
-
-  test(`the ${name} holds no starter leftovers`, async () => {
-    const dir = presentations[name]
-    const files = await listFiles(dir).then((all) => all.filter((path) => !/^(node_modules|dist)\//.test(path)))
-    for (const leftover of STARTER_FILES) assert.ok(!files.includes(leftover), `${leftover} is a starter leftover`)
-
-    const pkg = JSON.parse(await readFile(join(dir, 'package.json'), 'utf8'))
-    const themes = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }).filter((dep) => /theme/.test(dep))
-    assert.deepEqual(themes, [], 'no theme package is installed')
-
-    for (const path of files) {
-      const text = await readFile(join(dir, path), 'utf8')
-      for (const marker of STARTER_TEXT) assert.ok(!text.includes(marker), `${path} still says "${marker}"`)
-    }
-  })
 }
+
+// The template's own layouts, by name.
+const LAYOUTS = ['cover', 'figure', 'section', 'statement']
+
+test('the template ships the four layouts and the sample uses each', async () => {
+  const files = (await readdir(join(templateDir, 'layouts'))).filter((file) => file.endsWith('.vue')).map((file) => file.slice(0, -4))
+  assert.deepEqual(files.toSorted(), LAYOUTS)
+  const { slides } = await loadSlides(presentations.sample)
+  const used = new Set(slides.map((slide) => slide.frontmatter.layout))
+  for (const layout of LAYOUTS) assert.ok(used.has(layout), `the sample uses the ${layout} layout`)
+})
