@@ -72,7 +72,7 @@ function look(page) {
     const loops = el.getAnimations().some((a) => a.playState === 'running' && !Number.isFinite(a.effect?.getComputedTiming().endTime))
     if (loops) return `${el.tagName} loops`
     const s = getComputedStyle(el)
-    if (s.visibility === 'hidden' || opacity(el) < 0.05) return `${el.tagName} unseen`
+    if (!el.getClientRects().length || s.visibility === 'hidden' || opacity(el) < 0.05) return `${el.tagName} unseen`
     const r = el.getBoundingClientRect()
     const text = [...el.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent).join('').trim()
     const box = [r.left - origin.left, r.top - origin.top, r.width, r.height].map((n) => Math.round(n / k))
