@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { after, before } from 'node:test'
+import { after, afterEach, before } from 'node:test'
 import { VARIANTS, assemble, install, installedDeck, listKit, loadSlides, measure, openSlides, sampleDir, serve, useVariant } from './support.mjs'
 
 export const RENAMED = ['section: The idea', 'section: The idea, renamed in this copy']
@@ -38,13 +38,19 @@ export async function slidesWith(dir, name) {
 }
 
 // Each file has its own browsers and closes them as soon as it finishes.
-export function underVariants({ rename = false } = {}) {
+export function underVariants({ rename = false, variants = VARIANTS } = {}) {
   const dirs = {}
   const browsers = {}
-  before(() => Promise.all(VARIANTS.map(async (variant) => {
+  before(() => Promise.all(variants.map(async (variant) => {
     dirs[variant] = await sample(variant, rename)
-    browsers[variant] = await openSlides(dirs[variant])
+    browsers[variant] = await openSlides(dirs[variant], variant)
   })))
+  afterEach(async (t) => {
+    if (t.passed !== false) return
+    for (const view of Object.values(browsers)) {
+      await view.diagnose(t).catch((error) => t.diagnostic(error.message))
+    }
+  })
   after(() => Promise.all(Object.values(browsers).map((browser) => browser.close())))
   return { dirs, browsers }
 }

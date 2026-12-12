@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node tests/check.mjs"
+    "check": "node tests/private-data.mjs && node tests/check.mjs",
+    "check:full": "node tests/private-data.mjs && node tests/check.mjs --full"
   },
   "engines": {
     "node": ">=22"

@@ -16,4 +16,8 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 ### Checks
 
-`pnpm check` from the repo root runs the checks in `tests/`. Run it before calling a change to a skill done; a skill's checks are described in `tests/<skill>/README.md`.
+Run `pnpm check` from the root before calling a skill change done. For optional browser and export checks, see `tests/slidev-deck/README.md`.
+
+### PR visuals
+
+For screenshots, GIFs and exports attached to a PR, see `docs/agents/pr-assets.md`.

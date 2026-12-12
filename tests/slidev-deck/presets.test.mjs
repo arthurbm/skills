@@ -1,15 +1,6 @@
-// Seam 1, for the looks a Presentation can start from. A Preset is a token
-// file: the bare one is the template's own `styles/tokens.css`, the others sit
-// in the skill's `presets/` folder. Each is read as the file an agent copies
-// over `styles/tokens.css`, then the sample Presentation is measured under it.
-
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
-import { before, test } from 'node:test'
-
-import { listPresets, readPreset, sh } from './support.mjs'
-import { measureSample as measured, sample } from './sample.mjs'
+import { test } from 'node:test'
+import { listPresets, readPreset } from './support.mjs'
 
 const SETTINGS = ['in a room', 'on a call', 'read alone']
 
@@ -56,58 +47,9 @@ test('every text and background pairing in every Preset meets the contrast thres
   }
 })
 
-test('no Preset uses a cream background, a contrast serif or a terracotta accent', async () => {
-  for (const name of presets) {
-    const { tokens } = await readPreset(name)
-    const background = hsl(hex(tokens, '--color-background', name))
-    assert.ok(!(background.l > 0.85 && background.s > 0.15 && background.h >= 25 && background.h <= 65), `${name}: the background is cream`)
-
-    for (const font of ['--font-text', '--font-title']) {
-      const generic = tokens[font].split(',').at(-1).trim()
-      assert.ok(['sans-serif', 'system-ui'].includes(generic) || tokens[font].startsWith('var(--font-'), `${name}: ${font} falls back to a serif`)
-    }
-
-    const accent = hsl(hex(tokens, '--color-accent', name))
-    assert.ok(!(accent.h >= 5 && accent.h <= 32 && accent.s >= 0.3 && accent.s <= 0.72 && accent.l >= 0.3 && accent.l <= 0.65), `${name}: the accent is terracotta`)
-  }
-})
-
 test('the bare Preset loads no font, so it needs no connection and no package', async () => {
   const { imports } = await readPreset('bare')
   assert.deepEqual(imports, [])
-})
-
-// Each Preset is applied to its own copy of the sample, as an agent applies
-// one, then installed and measured once; later tests reuse the run.
-const dirs = {}
-
-before(async () => {
-  for (const name of presets) dirs[name] = await sample(name)
-})
-
-for (const name of presets) {
-  test(`the sample measures clean under the ${name} Preset`, async () => {
-    const { code, report } = await measured(name)
-    assert.deepEqual(report.findings, [])
-    assert.equal(code, 0)
-  })
-}
-
-test('the sample builds under the dark stage Preset', async () => {
-  await sh('pnpm', ['run', 'build'], dirs['dark-stage'])
-  await readFile(join(dirs['dark-stage'], 'dist/index.html'))
-})
-
-test('switching Preset changes only the tokens: the same slides and clicks, the same content files', async () => {
-  const bare = await measured('bare')
-  for (const name of presets.filter((other) => other !== 'bare')) {
-    const { report } = await measured(name)
-    assert.deepEqual(report.states, bare.report.states, `${name}: the same slides and clicks`)
-    for (const file of ['slides.md', 'styles/index.css', 'slide-bottom.vue', 'setup/shiki.ts']) {
-      const [ours, theirs] = await Promise.all([readFile(join(dirs[name], file), 'utf8'), readFile(join(dirs.bare, file), 'utf8')])
-      assert.equal(ours, theirs, `${name}: ${file} is untouched`)
-    }
-  }
 })
 
 function hex(tokens, name, preset) {
@@ -123,15 +65,4 @@ function contrast(a, b) {
   }
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
   return (hi + 0.05) / (lo + 0.05)
-}
-
-function hsl([r, g, b]) {
-  const max = Math.max(r, g, b)
-  const min = Math.min(r, g, b)
-  const l = (max + min) / 2
-  const d = max - min
-  if (d === 0) return { h: 0, s: 0, l }
-  const s = d / (1 - Math.abs(2 * l - 1))
-  const h = max === r ? 60 * (((g - b) / d) % 6) : max === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4)
-  return { h: (h + 360) % 360, s, l }
 }

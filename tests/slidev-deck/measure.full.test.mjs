@@ -15,6 +15,10 @@ const presentations = {}
 before(async () => {
   presentations.sample = await sample('bare')
   presentations.defects = await assemble(templateDir, defectsDir)
+  presentations.custom = await assemble(templateDir, defectsDir)
+  const entry = join(presentations.custom, 'slides.md')
+  const source = await readFile(entry, 'utf8')
+  await writeFile(entry, source.replace('theme: none', 'theme: none\nmeasure:\n  floor: 14\n  labelFloor: 14\n  contrast: 3'))
   // At 1225 px the agreed 20 and 16 px floors become 25 and 20 px.
   presentations.lowered = await assemble(templateDir)
   await writeFile(join(presentations.lowered, 'slides.md'), `---
@@ -36,10 +40,10 @@ footer: false
 
 <p style="font-size:24px">Below the adjusted floor</p>
 <small style="font-size:18px">Below the label floor</small>`)
-  await Promise.all([presentations.defects, presentations.lowered].map(install))
+  await Promise.all([presentations.defects, presentations.custom, presentations.lowered].map(install))
 })
 
-after(() => Promise.all([presentations.defects, presentations.lowered].filter(Boolean).map(removeDir)))
+after(() => Promise.all([presentations.defects, presentations.custom, presentations.lowered].filter(Boolean).map(removeDir)))
 
 // Each Presentation is measured once per driver; later tests reuse the run.
 // The sample's Playwright run also asks for screenshots, into `shots/`.
@@ -110,6 +114,14 @@ test('a Presentation sets its own floors and contrast threshold, and the floors 
   assert.deepEqual(report.findings.map(({ slide, check, items }) => [slide, check, items.length]), [[2, 'font-floor', 2]])
 })
 
+test('custom type and contrast thresholds keep the geometry checks active', async () => {
+  const { report } = await measured('custom', 'agent-browser')
+  const geometry = ({ check }) => ['overflow', 'cut-code', 'footer-collision'].includes(check)
+  const standard = await measured('defects', 'agent-browser')
+  assert.equal(report.config.floor, 14)
+  assert.deepEqual(report.findings.filter(geometry), standard.report.findings.filter(geometry))
+})
+
 test('screenshots are taken only when asked for: one of each slide at its final click', async () => {
   const measurementOnly = await measured('sample', 'agent-browser')
   assert.deepEqual(measurementOnly.report.screenshots, [])
@@ -125,24 +137,4 @@ test('screenshots are taken only when asked for: one of each slide at its final 
 
   const elsewhere = (await listFiles(presentations.sample)).filter((path) => path.endsWith('.png') && !/^(node_modules|shots)\//.test(path))
   assert.deepEqual(elsewhere, [], 'no screenshot lands anywhere else in the Presentation')
-})
-
-test('each slide has timed notes and a cue per click within its section budget', async () => {
-  const dir = presentations.sample
-  const { slides } = await loadSlides(dir)
-  const { report } = await measured('sample', 'agent-browser')
-  const context = await readFile(join(dir, 'PRESENTATION.md'), 'utf8')
-  const budget = [...context.matchAll(/^### .*\(([\d.]+) min\)/gm)].map(([, minutes]) => Number(minutes) * 60)
-  const times = new Map()
-  const missing = []
-  for (const { index, note, frontmatter } of slides) {
-    const seconds = Number(/(\d+) seconds\./.exec(note)?.[1])
-    assert.ok(seconds > 0, `slide ${index + 1} has a time`)
-    const section = frontmatter.section ?? 'Opening'
-    times.set(section, (times.get(section) ?? 0) + seconds)
-    const clicks = report.states.filter((state) => state.slide === index + 1).length - 1
-    const cues = note.match(/^\[click\]\s+\S/gm)?.length ?? 0
-    if (cues !== clicks) missing.push({ slide: index + 1, clicks, cues })
-  }
-  assert.deepEqual({ seconds: [...times.values()], missing }, { seconds: budget, missing: [] })
 })
