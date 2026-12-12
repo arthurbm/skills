@@ -1,0 +1,39 @@
+Measured 15 slides, 18 states, with agent-browser.
+slide 3, click 0: overflow
+  "The eleventh item": runs 7 px past the bottom of the slide
+  "The twelfth item": runs 49 px past the bottom of the slide
+  "The thirteenth item": runs 90 px past the bottom of the slide
+  "The fourteenth item": runs 132 px past the bottom of the slide
+  "The fifteenth item": runs 173 px past the bottom of the slide
+  "The sixteenth item": runs 215 px past the bottom of the slide
+slide 4, click 1: overflow
+  "Tenth revealed item": runs 15 px past the bottom of the slide
+  "Eleventh revealed item": runs 57 px past the bottom of the slide
+  "Twelfth revealed item": runs 98 px past the bottom of the slide
+  "Thirteenth revealed item": runs 140 px past the bottom of the slide
+  "Fourteenth revealed item": runs 181 px past the bottom of the slide
+  "Fifteenth revealed item": runs 223 px past the bottom of the slide
+  "Sixteenth revealed item": runs 265 px past the bottom of the slide
+slide 5, click 0: font-floor
+  "This paragraph is set at 14 px, under the 24 px floor for ma": 14 px, below the 24 px floor for main text
+slide 6, click 0: contrast
+  "This paragraph is light grey on white.": #888888 on #ffffff is 3.54:1, below 4.5:1
+slide 7, click 0: cut-code
+  "result = some_function_with_a_long_name(first_argument, seco": runs 226 px past the right edge of the slide
+  "result = some_function_with_a_long_name(first_argument, seco": 282 px cut off by its container
+slide 8, click 0: footer-collision
+  "This line sits on top of the footer.": 33 px into the footer
+slide 9, click 0: font-floor
+  "Body copy inside HTML still needs the main floor.": 18 px, below the 24 px floor for main text
+slide 10, click 0: font-floor
+  "A label below its own floor": 16 px, below the 18 px floor for code and labels
+slide 11, click 0: cut-code
+  "123456789012": 44 px cut off by its container
+slide 13, click 0: overflow
+  "": div runs 148 px past the bottom of the slide
+  "": div runs 170 px past the right edge of the slide
+slide 14, click 0: overflow
+  "": path runs 226 px past the right edge of the slide
+slide 15, click 3: font-floor
+  "Only the middle state fails.": 12 px, below the 24 px floor for main text
+12 findings.
