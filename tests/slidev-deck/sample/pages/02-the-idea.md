@@ -2,15 +2,15 @@
 layout: section
 ---
 
-Compute where the key lives instead of searching for it.
+Compute where to start looking.
 
 <!--
-The turn of the talk. 10 seconds.
+Move from the list to the table. 10 seconds.
 -->
 
 ---
 
-# A hash turns the key into the place where it is stored
+# A hash tells us where to start looking
 
 ```py
 def slot(key, size):
@@ -18,12 +18,12 @@ def slot(key, size):
 ```
 
 <!--
-The key computes its own address. 70 seconds.
+The result is a starting slot. 70 seconds.
 -->
 
 ---
 
-# A hash sends each key straight to its own slot
+# These three keys hash to different slots
 
 <svg class="slots" viewBox="0 0 868 300" width="868" height="300" role="img" aria-label="Three keys pass through hash(key) % 8 and land in slots 1, 4 and 6 of an eight-slot table">
   <defs>
@@ -41,7 +41,7 @@ The key computes its own address. 70 seconds.
   <path class="stroke accent" d="M508 132 C 590 132, 600 65, 672 65" marker-end="url(#slots-head-accent)" />
   <path class="stroke" d="M508 150 C 590 150, 610 167, 672 167" marker-end="url(#slots-head)" />
   <path class="stroke" d="M508 168 C 590 168, 600 235, 672 235" marker-end="url(#slots-head)" />
-  <g class="table">
+  <g>
     <rect class="stroke" x="680" y="14" width="120" height="272" />
     <path class="stroke thin" d="M680 48 H800 M680 82 H800 M680 116 H800 M680 150 H800 M680 184 H800 M680 218 H800 M680 252 H800" />
     <rect class="stroke accent" x="680" y="48" width="120" height="34" />
@@ -113,20 +113,22 @@ The key computes its own address. 70 seconds.
 </style>
 
 <!--
-Follow grace through the box: the key computes its own slot, no search. 60 seconds.
+Follow grace through one possible assignment. Python can hash names differently each run. 60 seconds.
 -->
 
 ---
+source: lookup.py
+---
 
-# The list takes a thousand times longer at a million names
+# A missing ID makes us read the whole list
 
 <Predict
-  question="And a hash table of a million names, against one of a thousand?"
-  answer="No longer: 0.06 µs a lookup at a thousand, 0.05 µs at a million."
+  question="We store even IDs in a half-full table. How many slots do we check for the next even ID?"
+  answer="Two. The ID wraps to slot zero. Slot one is empty."
 />
 
 <!--
-Ask, and give the room a few seconds to settle on a guess before the click.
+Start at zero. Each ID hashes to itself modulo capacity. Count one probe per slot, moving right until a gap. Give the room time to guess.
 
 [click] Then run the demo, or show the saved run on the next slide.
 
@@ -134,19 +136,21 @@ Ask, and give the room a few seconds to settle on a guess before the click.
 -->
 
 ---
+source: lookup.py
+---
 
-# Timed on a laptop, the list slows a thousandfold and the hash table not at all
+# In this example the table needs just two probes
 
 <Terminal
   command="python3 lookup.py"
   :output="[
-    '    names        list  hash table',
-    '    1,000     12.0 µs     0.06 µs',
-    '   10,000    115.2 µs     0.05 µs',
-    '  100,000   1299.6 µs     0.06 µs',
-    '1,000,000  13132.4 µs     0.05 µs',
+    '      IDs   list reads   table probes',
+    '    1,000        1,000              2',
+    '   10,000       10,000              2',
+    '  100,000      100,000              2',
+    '1,000,000    1,000,000              2',
   ]"
-  recorded="Saved from a run with Python 3.12, December 2026"
+  recorded="Saved from lookup.py with Python 3, December 2026"
 />
 
 <!--
@@ -157,9 +161,9 @@ The backup for the live demo: run lookup.py if the laptop cooperates, show this 
 layout: statement
 ---
 
-# Lookup cost stays flat as the table grows
+# Spare slots can keep lookups short as the table grows
 
-The cost depends on how full the table is, not on how many keys it holds.
+The next gap was close. What if many keys start at the same slot?
 
 <!--
 Close on the contrast with the first section. 60 seconds.
