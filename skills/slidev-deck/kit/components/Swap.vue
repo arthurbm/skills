@@ -26,6 +26,7 @@ import { useSlideContext } from '@slidev/client'
 import { computed, onMounted, onUnmounted, shallowRef } from 'vue'
 
 const props = defineProps({
+  ariaName: { type: String, default: 'Swap' },
   items: { type: Array, required: true },
   at: { type: [String, Number], default: '+1' },
 })
@@ -51,7 +52,7 @@ const shown = computed(() => {
 </script>
 
 <template>
-  <div class="swap" role="group" aria-label="Swap" aria-live="polite">
+  <div class="swap" role="group" :aria-label="ariaName" aria-live="polite">
     <p
       v-for="(item, i) in items"
       :key="i"

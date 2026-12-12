@@ -36,6 +36,7 @@ import { useSlideContext } from '@slidev/client'
 import { computed, defineComponent, onMounted, shallowRef } from 'vue'
 
 const props = defineProps({
+  ariaName: { type: String, default: 'Explanation' },
   steps: { type: Array, required: true },
 })
 
@@ -68,7 +69,7 @@ const step = computed(() => {
     <div class="code-walk__code">
       <slot />
     </div>
-    <div class="code-walk__notes" role="group" aria-label="Explanation" aria-live="polite">
+    <div class="code-walk__notes" role="group" :aria-label="ariaName" aria-live="polite">
       <p
         v-for="(text, i) in steps"
         :key="i"

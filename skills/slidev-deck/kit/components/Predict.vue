@@ -24,6 +24,7 @@ import { useSlideContext } from '@slidev/client'
 import { computed, onMounted, onUnmounted, shallowRef } from 'vue'
 
 const props = defineProps({
+  ariaName: { type: String, default: 'Prediction' },
   question: { type: String, required: true },
   answer: { type: String, required: true },
   at: { type: [String, Number], default: '+1' },
@@ -46,7 +47,7 @@ const revealed = computed(() => info.value === null || Boolean(info.value?.isAct
 </script>
 
 <template>
-  <div class="predict" role="group" aria-label="Prediction">
+  <div class="predict" role="group" :aria-label="ariaName">
     <p class="predict__question">{{ question }}</p>
     <p class="predict__answer" :class="{ 'is-revealed': revealed }" :aria-hidden="revealed ? undefined : 'true'">{{ answer }}</p>
   </div>
