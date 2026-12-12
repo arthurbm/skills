@@ -249,7 +249,13 @@ export async function openSlides(dir) {
   // Retry a navigation interrupted by a dev-server reload. A reload after
   // settling would still lose the next observation, hence the scan above.
   const open = (slide, click) => page.goto(`${url}/${slide}?clicks=${click}`).catch(() => {})
-  async function settled(slide, click) {
+  // A keyboard transition must succeed on this page. Only a direct visit
+  // can retry by opening its URL again.
+  async function settled(slide, click, timeout = 30_000) {
+    const result = await page.evaluate(settle, { slide, click, timeout })
+    if (!result.ok) throw new Error(result.reason)
+  }
+  async function visit(slide, click) {
     const deadline = Date.now() + 90_000
     for (;;) {
       const result = await page.evaluate(settle, { slide, click, timeout: 30_000 })
@@ -268,7 +274,7 @@ export async function openSlides(dir) {
     settled,
     async show(slide, click = 0) {
       await open(slide, click)
-      await settled(slide, click)
+      await visit(slide, click)
     },
     async close() {
       await browser.close().catch(() => {})

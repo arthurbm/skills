@@ -271,6 +271,14 @@ test('no motion piece imports a package', () => {
 
 // --- The checks, proven on pieces that break the rules ------------------------
 
+test('a swallowed back key cannot pass as a successful transition', async () => {
+  const view = defectsView
+  await view.show(2, 1)
+  await view.page.evaluate(() => window.addEventListener('keydown', (event) => event.stopImmediatePropagation(), { capture: true, once: true }))
+  await view.page.keyboard.press('ArrowLeft')
+  await assert.rejects(view.settled(2, 0, 500), /did not open/)
+})
+
 test('the motion checks flag each piece that breaks a rule, and only the rule it breaks', async () => {
   const { slides } = await loadSlides(defects)
   const declared = slides.filter((slide) => slide.frontmatter.motionDefect)
