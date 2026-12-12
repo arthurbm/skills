@@ -402,8 +402,14 @@ async function slidesWith(dir, name) {
 // The dev server may reload the page while it prepares a dependency met for
 // the first time, which loses the samples; the click is then taken again.
 async function sampleClick(view, n, click, sample, arg) {
+  return sampleKey(view, n, click - 1, 'ArrowRight', click, sample, arg)
+}
+
+// The same, for any key: opens slide `n` at click `from`, presses `key`, and
+// samples every frame until the slide settles at click `to`.
+async function sampleKey(view, n, from, key, to, sample, arg) {
   for (let attempt = 0; ; attempt++) {
-    await view.show(n, click - 1)
+    await view.show(n, from)
     await view.slide().evaluate((page, [source, arg]) => {
       const sample = new Function(`return (${source})`)()
       window.samples = []
@@ -414,8 +420,8 @@ async function sampleClick(view, n, click, sample, arg) {
       }
       poll()
     }, [sample.toString(), arg])
-    await view.page.keyboard.press('ArrowRight')
-    await view.settled(n, click)
+    await view.page.keyboard.press(key)
+    await view.settled(n, to)
     await new Promise((done) => setTimeout(done, 2600))
     const samples = await view.page.evaluate(() => window.samples).catch(() => undefined)
     if (samples?.length || attempt === 2) return samples ?? []
@@ -560,6 +566,220 @@ const zoomRuns = underEveryTheme(async (theme) => {
 
 for (const theme of THEMES) {
   test(`under ${theme}, Zoom fills its view with the region of each click and hides every text it would cut`, () => zoomRuns(theme))
+}
+
+// Where each link of a Connect on `page` is drawn, in the slide's own pixels:
+// whether it shows, the two ends of its line, and the boxes of the two
+// elements it names. `links` are the pairs of selectors read from the slide.
+function connectLinks(page, links) {
+  const origin = page.getBoundingClientRect()
+  const k = origin.width / page.offsetWidth
+  const toSlide = (x, y) => [(x - origin.left) / k, (y - origin.top) / k]
+  const box = (selector) => {
+    const r = page.querySelector(selector)?.getBoundingClientRect()
+    return r && r.width > 0 ? [...toSlide(r.left, r.top), ...toSlide(r.right, r.bottom)] : null
+  }
+  const drawn = [...page.querySelectorAll('.connect__link')]
+  return links.map(([from, to], i) => {
+    const link = drawn[i]
+    let opacity = 1
+    for (let a = link; a && a !== page; a = a.parentElement) opacity *= parseFloat(getComputedStyle(a).opacity)
+    const line = link?.querySelector('.connect__line')
+    const length = line?.getTotalLength() ?? 0
+    const ends = length > 0
+      ? [0, length].map((at) => {
+        const p = line.getPointAtLength(at).matrixTransform(line.getScreenCTM())
+        return toSlide(p.x, p.y)
+      })
+      : null
+    return { shown: Boolean(link) && getComputedStyle(link).visibility !== 'hidden' && opacity > 0.5, ends, from: box(from), to: box(to) }
+  })
+}
+
+// How far a point is from a box, 0 inside it.
+const away = ([x, y], [left, top, right, bottom]) => Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom))
+
+// How far a point is from the side of a box a line is asked to meet it at,
+// or, with no side asked, from the box's edge: a point deep inside the box is
+// as wrong as one outside it.
+function offSide([x, y], box, side) {
+  const [left, top, right, bottom] = box
+  const beyond = (v, lo, hi) => Math.max(lo - v, 0, v - hi)
+  if (side === 'left' || side === 'right') return Math.hypot(x - (side === 'left' ? left : right), beyond(y, top, bottom))
+  if (side === 'top' || side === 'bottom') return Math.hypot(y - (side === 'top' ? top : bottom), beyond(x, left, right))
+  return away([x, y], box) || Math.min(x - left, right - x, y - top, bottom - y)
+}
+
+// Every way the links drawn on one instance of a slide at click `click` fail:
+// link k shows from click k on, and each end of its line meets the element it
+// names (within 12 px of the side asked, or of its edge) and lies nearer to it
+// than to the other one.
+function linkProblems(where, drawn, click, links) {
+  const problems = []
+  drawn.forEach(({ shown, ends, from, to }, i) => {
+    const at = `${where}, click ${click}, link ${i + 1}`
+    if (shown !== i + 1 <= click) problems.push(`${at} ${shown ? 'shows' : 'does not show'}`)
+    if (!shown) return
+    if (!from || !to || !ends) return problems.push(`${at}: ${!ends ? 'no line is drawn' : 'an element it names is not on the slide'}`)
+    const [start, end] = ends
+    const [, , fromSide, toSide] = links[i]
+    for (const [name, point, own, other, side] of [['start', start, from, to, fromSide], ['end', end, to, from, toSide]]) {
+      const d = offSide(point, own, side)
+      if (d > 12 || away(point, own) >= away(point, other)) problems.push(`${at}: its ${name} (${point.map(Math.round)}) is ${d.toFixed(1)} px from the ${side ?? 'edge'} of the element it names (${own.map(Math.round)})`)
+    }
+  })
+  return problems
+}
+
+const connectRuns = underEveryTheme(async (theme) => {
+  const view = browsers[theme]
+  const problems = []
+  for (const slide of await slidesWith(dirs[theme], 'Connect')) {
+    const n = slide.number
+    const links = JSON.parse(/:links="(\[[^"]+\])"/.exec(slide.source.raw)?.[1].replace(/'/g, '"') ?? '[]')
+    assert.ok(links.length > 0, `slide ${n} gives Connect its links`)
+    const clicks = links.length
+    const onSlide = async (where, click) => problems.push(...linkProblems(where, await view.slide().evaluate(connectLinks, links), click, links))
+
+    // The window's size and shape change the canvas's scale and where it
+    // sits; the links must not depend on either.
+    for (const [width, height] of [[980, 552], [1600, 900], [700, 700], [1280, 560]]) {
+      await view.page.setViewportSize({ width, height })
+      for (let click = 0; click <= clicks; click++) {
+        await view.show(n, click)
+        await onSlide(`at ${width}x${height}`, click)
+      }
+    }
+    await view.page.setViewportSize({ width: 980, height: 552 })
+
+    // In presenter mode the slide is drawn twice, each at its own scale:
+    // the current click, and the next click in the preview beside it. The
+    // presenter is kept from driving the slideshow opened after it.
+    await view.page.setViewportSize({ width: 1280, height: 720 })
+    await view.page.evaluate(() => localStorage.setItem('slidev-sync-directions', JSON.stringify({ viewerSend: false, viewerReceive: false, presenterSend: false, presenterReceive: false })))
+    for (let click = 0; click <= clicks; click++) {
+      await view.page.goto(`${view.url}/presenter/${n}?clicks=${click}`)
+      await view.page.locator(`.slidev-page-${n} .connect__link`).first().waitFor({ state: 'attached', timeout: 60_000 })
+      await view.page.waitForTimeout(1500)
+      const instances = await view.page.locator(`.grid-section.main .slidev-page-${n}.slidev-page-active, .grid-section.next .slidev-page-${n}`)
+        .evaluateAll((pages, [source, links]) => {
+          const measure = new Function(`return (${source})`)()
+          return pages.map((page) => ({ preview: Boolean(page.closest('.next')), drawn: measure(page, links) }))
+        }, [connectLinks.toString(), links])
+      assert.ok(instances.some((instance) => !instance.preview), `slide ${n}, click ${click}: the presenter shows the slide`)
+      if (click < clicks) assert.ok(instances.some((instance) => instance.preview), `slide ${n}, click ${click}: the presenter previews the next click`)
+      for (const { preview, drawn } of instances) {
+        problems.push(...linkProblems(`in presenter mode${preview ? ', the next-click preview' : ''}`, drawn, preview ? click + 1 : click, links))
+      }
+    }
+    await view.page.evaluate(() => localStorage.removeItem('slidev-sync-directions'))
+    await view.page.setViewportSize({ width: 980, height: 552 })
+
+    // The layout changes after the first link is drawn: the code moves down
+    // and right. The link follows at once, and the next click draws the next
+    // link on the new layout.
+    await view.show(n, 1)
+    const movedBy = await view.slide().evaluate((page, [, to]) => {
+      const target = page.querySelector(to)
+      const block = target.closest('pre')?.parentElement ?? target
+      const before = target.getBoundingClientRect()
+      block.style.setProperty('margin-top', '40px', 'important')
+      block.style.setProperty('margin-left', '60px', 'important')
+      const after = target.getBoundingClientRect()
+      return Math.hypot(after.left - before.left, after.top - before.top) * page.offsetWidth / page.getBoundingClientRect().width
+    }, links[0])
+    assert.ok(movedBy > 30, `slide ${n}: the layout change moves the end of the first link (by ${movedBy.toFixed(1)} px)`)
+    await view.page.waitForTimeout(600)
+    await onSlide('after the layout changed', 1)
+    if (clicks > 1) {
+      await view.page.keyboard.press('ArrowRight')
+      await view.settled(n, 2)
+      await onSlide('after the layout changed', 2)
+    }
+  }
+  return problems
+})
+
+for (const theme of THEMES) {
+  test(`under ${theme}, Connect joins the two elements each link names at any window size, in presenter mode and after the layout changes`, async () => {
+    assert.deepEqual(await connectRuns(theme), [])
+  })
+}
+
+// The box of each element `Flip` moves, in the slide's own pixels, and
+// whether it is fully seen.
+function flipBoxes(page) {
+  const origin = page.getBoundingClientRect()
+  const k = origin.width / page.offsetWidth
+  return [...page.querySelectorAll('[data-flip]')].map((el) => {
+    const r = el.getBoundingClientRect()
+    let opacity = 1
+    for (let a = el; a && a !== page; a = a.parentElement) opacity *= parseFloat(getComputedStyle(a).opacity)
+    return {
+      seen: opacity > 0.95 && getComputedStyle(el).visibility !== 'hidden' && r.width > 0,
+      box: [r.left - origin.left, r.top - origin.top, r.right - origin.left, r.bottom - origin.top].map((v) => v / k),
+    }
+  })
+}
+
+// The largest change of any side between two boxes.
+const shift = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])))
+
+const flipRuns = underEveryTheme(async (theme) => {
+  const view = browsers[theme]
+  const problems = []
+  for (const slide of await slidesWith(dirs[theme], 'Flip')) {
+    const n = slide.number
+    // At a window larger than the canvas the slide is scaled, and a move
+    // worked out in the screen's pixels would overshoot.
+    for (const [width, height] of [[980, 552], [1600, 900]]) {
+      await view.page.setViewportSize({ width, height })
+      await view.show(n, 999)
+      const clicks = await view.page.evaluate(() => window.__slidev__.nav.clicksTotal)
+      const rest = []
+      for (let click = 0; click <= clicks; click++) {
+        await view.show(n, click)
+        rest.push(await view.slide().evaluate(flipBoxes))
+      }
+      assert.ok(rest[0].length > 0, `slide ${n} marks what Flip moves`)
+      for (let click = 1; click <= clicks; click++) {
+        const moved = rest[click].filter((el, i) => el.seen && rest[click - 1][i].seen && shift(el.box, rest[click - 1][i].box) > 2)
+        if (!moved.length) problems.push(`slide ${n}, click ${click}: nothing Flip holds changes place or size`)
+        for (const [from, key, to] of [[click - 1, 'ArrowRight', click], [click, 'ArrowLeft', click - 1]]) {
+          const frames = await sampleKey(view, n, from, key, to, flipBoxes)
+          rest[from].forEach((start, i) => {
+            const end = rest[to][i]
+            if (!start.seen || !end.seen) return
+            const at = `slide ${n}, from click ${from} to ${to}, element ${i + 1}`
+            const path = frames.map((frame) => frame[i])
+            if (!path.length) return problems.push(`${at}: no frame was seen`)
+            if (path.some((frame) => !frame.seen)) problems.push(`${at} disappears on the way`)
+            if (shift(path[0].box, start.box) > 1) problems.push(`${at} does not start where it rests`)
+            if (shift(path.at(-1).box, end.box) > 1) problems.push(`${at} ends ${shift(path.at(-1).box, end.box).toFixed(1)} px from where it rests`)
+            const change = shift(start.box, end.box)
+            if (change <= 2) return
+            // A move eases in and out: it leaves its place and arrives at the
+            // next one slowly, so the first and last steps are small, and no
+            // frame takes a large share of the way.
+            const steps = path.slice(1).map((frame, j) => shift(frame.box, path[j].box)).filter((step) => step > 0.05)
+            const jump = Math.max(...steps)
+            if (jump > change * 0.35 + 2) problems.push(`${at} jumps ${jump.toFixed(1)} px in one frame of a ${change.toFixed(1)} px move`)
+            if (steps[0] > Math.max(3, change * 0.05)) problems.push(`${at} leaves its place with a jump of ${steps[0].toFixed(1)} px`)
+            if (steps.at(-1) > 2) problems.push(`${at} arrives with a jump of ${steps.at(-1).toFixed(1)} px`)
+            if (!path.some((frame) => shift(frame.box, start.box) > 1 && shift(frame.box, end.box) > 1)) problems.push(`${at} is never seen between its two places`)
+          })
+        }
+      }
+    }
+    await view.page.setViewportSize({ width: 980, height: 552 })
+  }
+  return problems
+})
+
+for (const theme of THEMES) {
+  test(`under ${theme}, Flip moves each element between its places at two clicks, forward and back, starting and ending where it rests`, async () => {
+    assert.deepEqual(await flipRuns(theme), [])
+  })
 }
 
 const backdropRuns = underEveryTheme(async (theme) => {

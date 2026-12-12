@@ -197,6 +197,49 @@ Mark each element with the click it appears at, `data-draw="1"`; an unmarked ele
 
 Each command of the path after its first `M` is one stretch, so click k stands the marker at the end of the k-th command. Draw the marker around the point (0, 0), in the path's coordinates. The path's own style decides whether the route shows (`stroke: none` keeps it hidden).
 
+### `Connect`
+
+**File**: `kit/components/Connect.vue`. **Shape**: two things already on the slide that are the same thing said twice: a term of a formula and the line of code that computes it, a label and the part of a figure it names.
+
+**What its motion shows**: which two correspond. At each click one more pair is marked and joined: a stroke under the first, a line drawn from it to the second, a stroke under the second, so the eye travels from one to the other; going back withdraws the link the same way.
+
+```md
+$$
+h(k, i) = (\htmlClass{probe-hash}{h'(k)} + i) \bmod m
+$$
+
+<Connect :step="$clicks" :links="[['.probe-hash', '.line:nth-of-type(2)', 'bottom', 'right']]" />
+```
+
+Each link names its two ends by CSS selector, found on the same slide: a code block's line k is `.line:nth-of-type(k)`, and a term inside a formula is marked in the math with `\htmlClass{name}{…}`, which KaTeX draws only when the Presentation trusts that command, as the template's `setup/katex.ts` does (copy that file into a Presentation not made from the template, and restart the dev server). The optional third and fourth entries pick the side of each end the line meets (`top`, `right`, `bottom`, `left`; by default the sides that face each other). Pick them so no line crosses text: from terms above code, leave each term at the bottom and meet each line at its right end, and order the terms left to right as their lines run top to bottom, so the lines never cross one another. The piece goes anywhere on the slide, draws over it and takes no room.
+
+The ends are measured on the slide as shown and in the canvas's pixels, so the links hold at any window size, in the presenter and its preview, and in the PDF, and they follow their elements when the layout changes between clicks. The marks are drawn in Slidev's primary colour; `--connect-color` changes it.
+
+### `Flip`
+
+**File**: `kit/components/Flip.vue`. **Shape**: an element that takes a new place or size at a click and stays the same element: a general formula stepping aside for one instance of it, a term leaving a sentence to head a table.
+
+**What its motion shows**: that what is now there is the same thing as before. It moves and grows or shrinks from its old place to its new one, so the audience follows it instead of reading a new slide.
+
+```html
+<Flip :step="$clicks" class="bound">
+<div data-flip class="bound__general">
+
+$$
+\frac{1}{1 - \alpha}
+$$
+
+</div>
+<div data-flip class="bound__instance"> … </div>
+</Flip>
+
+<style>
+.bound[data-step="1"] .bound__general { grid-column: 1; font-size: 32px; }
+</style>
+```
+
+The slide lays out every step in its own style, keyed on the `data-step` the piece carries on its root; the piece moves each element marked `data-flip` from where it was seen to where the new step lays it out, and fades in one that was not shown, after the others have moved. Each ends in its place with no transform left, so the editable PowerPoint export keeps it as an element. Give a moved element a box that hugs its content (`width: fit-content`): its shape then stays the same and only its size changes, where a box that changes shape is stretched on the way. Keep the piece's own box one size at every step (a fixed `height`), since what sits outside it is laid out by the slide and would jump. Leave a blank line after each opening tag and before each closing one around math, so it is read as Markdown. A change of content rather than place, one formula rewritten into another, is Slidev's Magic Move for code, or two states and a click for math.
+
 ### `Zoom`
 
 **File**: `kit/components/Zoom.vue`. **Shape**: a figure too large or too dense to read at once: the overview first, then the region that carries the point, then across to the region it is compared with.
@@ -235,10 +278,10 @@ The Kit adds nothing Slidev already does. Before reaching for a piece, or writin
 - **Reveals**: `v-click`, `v-after`, `v-clicks` (a list one item per click), `v-click-hide`, and `<v-switch>` (one slot per click range, in one place; `Swap` when the items differ in size).
 - **Emphasis**: `v-mark`, a hand-drawn underline, circle or highlight on a click.
 - **Code**: line highlighting by click (```` ```py {1|2|3-4} ````), Shiki Magic Move between versions of a snippet, and Monaco with `{monaco-run}` for code run on the slide. `Terminal` is for output saved from elsewhere, not for code run live.
-- **Movement**: `v-motion` for an element animated between clicks, and slide transitions.
+- **Movement**: `v-motion` for an element animated between positions written as offsets, and slide transitions. `Flip` is for a place the slide's layout decides.
 - **Layouts**: `quote` for a quotation, `fact` for a single number, `two-cols` for a side-by-side, `image-left` and `image-right`.
 - **Contents**: `<Toc>` lists the slides' titles; with assertion titles that is every sentence of the Presentation, which is why `Outline` lists sections instead.
-- **Others**: `<Arrow>`, `<Transform>`, `<SlideCurrentNo>` and `<SlidesTotal>`. `<AutoFitText>` shrinks text to fit, which moves the overflow below the font floor; split the slide instead.
+- **Others**: `<Arrow>` (between two fixed points; `Connect` when the ends are elements, wherever the layout puts them), `<Transform>`, `<SlideCurrentNo>` and `<SlidesTotal>`. `<AutoFitText>` shrinks text to fit, which moves the overflow below the font floor; split the slide instead.
 
 ## Writing a new piece
 
