@@ -1,6 +1,6 @@
 // Seam 1, for the Kit: the optional pieces in the skill's `kit/` folder, as an
 // agent copies them into a Presentation and as the browser shows them, under
-// the three themes the sample must work in (see THEMES in support.mjs).
+// the three versions the sample must work in (see VARIANTS in support.mjs).
 //
 // The first tests hold for every piece in `kit/`, so a piece added there is
 // covered with no change here: it is copied only when a slide uses it, the
@@ -12,8 +12,8 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 
-import { THEMES, assemble, listFiles, listKit, loadSlides, removeDir, sh, skillDir, slideText, tempDir, templateDir } from './support.mjs'
-import { RENAMED, underThemes } from './sample.mjs'
+import { VARIANTS, assemble, listFiles, listKit, loadSlides, removeDir, sh, skillDir, slideText, tempDir, templateDir } from './support.mjs'
+import { RENAMED, slidesWith, underVariants } from './sample.mjs'
 
 // A real QR decoder, pinned, to read the codes the way a phone's reader does.
 const DECODER = 'jsqr@1.4.0'
@@ -21,7 +21,7 @@ const DECODER = 'jsqr@1.4.0'
 let pieces
 let scaffold
 let decoder
-const { dirs, browsers } = underThemes({ rename: true })
+const { dirs, browsers } = underVariants({ rename: true })
 
 before(async () => {
   pieces = await listKit()
@@ -31,16 +31,6 @@ before(async () => {
 })
 
 after(() => Promise.all([scaffold, decoder].filter(Boolean).map(removeDir)))
-
-// The slides of the Presentation in `dir` that use the piece, as Slidev reads them.
-async function slidesWith(dir, name) {
-  const piece = pieces.find((piece) => piece.name === name)
-  assert.ok(piece, `the Kit has ${name}`)
-  const { slides } = await loadSlides(dir)
-  const found = slides.filter((slide) => piece.usedIn(slide.source?.raw ?? ''))
-  assert.ok(found.length > 0, `the sample uses ${name}`)
-  return found
-}
 
 test('the Kit holds its pieces in the skill folder, and the template holds none of them', async () => {
   assert.ok(pieces.length > 0, 'the Kit has pieces')
@@ -98,7 +88,7 @@ function framed(root) {
   }).map((el) => el.tagName)
 }
 
-for (const theme of THEMES) {
+for (const theme of VARIANTS) {
   test(`under ${theme}, the Outline lists every section in order and marks the one its slide is in`, async () => {
     const { slides } = await loadSlides(dirs[theme])
     const sections = [...new Set(slides.map((slide) => slide.frontmatter.section).filter(Boolean))]
@@ -140,7 +130,7 @@ function paintedBoxes(root) {
   }).map((el) => el.tagName)
 }
 
-for (const theme of THEMES) {
+for (const theme of VARIANTS) {
   test(`under ${theme}, Compare sets the options side by side in a table, the marked one apart and no card drawn`, async () => {
     const view = browsers[theme]
     for (const slide of await slidesWith(dirs[theme], 'Compare')) {
@@ -174,7 +164,7 @@ function itemBoxes(list) {
   })
 }
 
-for (const theme of THEMES) {
+for (const theme of VARIANTS) {
   test(`under ${theme}, Timeline sets its events left to right in order, none on top of another`, async () => {
     const view = browsers[theme]
     for (const slide of await slidesWith(dirs[theme], 'Timeline')) {
@@ -208,7 +198,7 @@ function screenLines(screen) {
   return [...screen.querySelectorAll('[data-line]')].map((line) => ({ text: line.textContent, width: line.getBoundingClientRect().width }))
 }
 
-for (const theme of THEMES) {
+for (const theme of VARIANTS) {
   test(`under ${theme}, Terminal shows the command and its saved output line for line, in columns that stay aligned`, async () => {
     const view = browsers[theme]
     for (const slide of await slidesWith(dirs[theme], 'Terminal')) {
@@ -228,7 +218,7 @@ for (const theme of THEMES) {
   })
 }
 
-for (const theme of THEMES) {
+for (const theme of VARIANTS) {
   test(`under ${theme}, the takeaways layout closes the Presentation with every point on screen at once, larger than body text`, async () => {
     const { slides } = await loadSlides(dirs[theme])
     const closing = await slidesWith(dirs[theme], 'takeaways')
@@ -289,7 +279,7 @@ async function decodeQr(page, png) {
   }, png.toString('base64'))
 }
 
-for (const theme of THEMES) {
+for (const theme of VARIANTS) {
   test(`under ${theme}, QrLink shows a code a reader decodes to its address, and the address as a link, with no request off this machine`, async () => {
     const view = browsers[theme]
     for (const slide of await slidesWith(dirs[theme], 'QrLink')) {

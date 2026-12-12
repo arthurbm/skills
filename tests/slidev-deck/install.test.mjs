@@ -5,18 +5,19 @@ import { access, readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { after, before, test } from 'node:test'
 
-import { assemble, install, installAllSkills, kitDir, listFiles, listKit, measure, presetsDir, removeDir, repoRoot, sampleDir, sh, tempDir, templateDir } from './support.mjs'
+import { assemble, install, installedSkills, kitDir, listFiles, listKit, measure, presetsDir, removeDir, repoRoot, sampleDir, sh, templateDir } from './support.mjs'
 
 let project
 let report
 let presentation
 
 before(async () => {
-  project = await tempDir('install')
-  report = await installAllSkills(project)
+  const copy = await installedSkills()
+  project = copy.project
+  report = copy.report
 })
 
-after(() => Promise.all([project, presentation].filter(Boolean).map(removeDir)))
+after(() => presentation && removeDir(presentation))
 
 test('installing from the local repository brings this repository\'s skills and no vendored ones', () => {
   const names = report.map((skill) => skill.name).sort()

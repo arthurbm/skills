@@ -1,5 +1,5 @@
 // Seam 1, for the Kit's motion pieces: the pieces that move, as the browser
-// shows them under the three themes the sample must work in (see THEMES in
+// shows them under the three versions the sample must work in (see VARIANTS in
 // support.mjs), clicked forward and back, with reduced motion requested, and
 // in print.
 //
@@ -16,8 +16,8 @@ import { cp, readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 
-import { THEMES, assemble, copyKit, install, listKit, loadSlides, measure, openSlides, repoRoot, skillDir, templateDir } from './support.mjs'
-import { underThemes } from './sample.mjs'
+import { VARIANTS, assemble, copyKit, install, listKit, loadSlides, measure, openSlides, repoRoot, skillDir, templateDir } from './support.mjs'
+import { slidesWith, underVariants } from './sample.mjs'
 
 const MOTION_DEFECTS = join(repoRoot, 'tests/slidev-deck/motion-defects')
 
@@ -25,7 +25,7 @@ let pieces
 let motion
 let defects
 let defectsView
-const { dirs, browsers } = underThemes()
+const { dirs, browsers } = underVariants()
 
 before(async () => {
   pieces = await listKit()
@@ -302,14 +302,14 @@ test('the motion checks flag each piece that breaks a rule, and only the rule it
 
 // --- The three rules, on every motion piece of the sample -----------------------
 //
-// Each check runs under the three themes at once, each in its own browser
+// Each check runs under the three versions at once, each in its own browser
 // against its own dev server: the first test of a group starts the three runs,
 // and the test for each theme waits for its own.
 
 function underEveryTheme(check) {
   const runs = {}
   return (theme) => {
-    for (const each of THEMES) runs[each] ??= check(each).then((value) => ({ value }), (error) => ({ error }))
+    for (const each of VARIANTS) runs[each] ??= check(each).then((value) => ({ value }), (error) => ({ error }))
     return runs[theme].then(({ value, error }) => {
       if (error) throw error
       return value
@@ -326,7 +326,7 @@ const forwardAndBackRuns = underEveryTheme(async (theme) => {
   return found
 })
 
-for (const theme of THEMES) {
+for (const theme of VARIANTS) {
   test(`under ${theme}, every motion piece reaches the same state at each click, forward, back, clicked fast or opened there`, async () => {
     const used = await motionSlides(dirs[theme])
     for (const piece of motion) assert.ok(used.some((slide) => slide.uses.includes(piece)), `the sample uses ${piece.name}`)
@@ -357,7 +357,7 @@ const reducedMotionRuns = underEveryTheme(async (theme) => {
   return { driver, measured, found }
 })
 
-for (const theme of THEMES) {
+for (const theme of VARIANTS) {
   test(`under ${theme}, with reduced motion requested, the sample measures clean and its clicks move nothing`, async () => {
     const { driver, measured: { code, report }, found } = await reducedMotionRuns(theme)
     assert.equal(report.reducedMotion, true, `${driver} asked the page for reduced motion`)
@@ -394,7 +394,7 @@ const printRuns = underEveryTheme(async (theme) => {
   return found
 })
 
-for (const theme of THEMES) {
+for (const theme of VARIANTS) {
   test(`under ${theme}, in print every motion piece shows its final state at once, with nothing moving`, async () => {
     for (const { slide, problems } of await printRuns(theme)) assert.deepEqual(problems, [], slide)
   })
@@ -402,14 +402,7 @@ for (const theme of THEMES) {
 
 // --- Each piece, as its slide shows it ----------------------------------------
 //
-// Each runs under the three themes at once, as the rules above do.
-
-// The slides of the sample that use the piece, as Slidev reads them.
-async function slidesWith(dir, name) {
-  const found = (await motionSlides(dir)).filter((slide) => slide.uses.some((piece) => piece.name === name))
-  assert.ok(found.length > 0, `the sample uses ${name}`)
-  return found
-}
+// Each runs under the three versions at once, as the rules above do.
 
 // Clicks forward on slide `n` from `click - 1` to `click`, calling `sample`
 // in the page on every frame of the move, and returns what it gave, in order.
@@ -464,7 +457,7 @@ const numberRollRuns = underEveryTheme(async (theme) => {
   }
 })
 
-for (const theme of THEMES) {
+for (const theme of VARIANTS) {
   test(`under ${theme}, NumberRoll shows each value as text at its click, counting through the values between`, () => numberRollRuns(theme))
 }
 
@@ -497,7 +490,7 @@ const drawRuns = underEveryTheme(async (theme) => {
   }
 })
 
-for (const theme of THEMES) {
+for (const theme of VARIANTS) {
   test(`under ${theme}, Draw shows the strokes of each click from that click on, drawn one after another in the order they are written`, () => drawRuns(theme))
 }
 
@@ -532,7 +525,7 @@ const travelRuns = underEveryTheme(async (theme) => {
   }
 })
 
-for (const theme of THEMES) {
+for (const theme of VARIANTS) {
   test(`under ${theme}, Travel stands its marker at the end of one more stretch of the path at each click, moving along the path`, () => travelRuns(theme))
 }
 
@@ -574,7 +567,7 @@ const zoomRuns = underEveryTheme(async (theme) => {
   }
 })
 
-for (const theme of THEMES) {
+for (const theme of VARIANTS) {
   test(`under ${theme}, Zoom fills its view with the region of each click and hides every text it would cut`, () => zoomRuns(theme))
 }
 
@@ -739,7 +732,7 @@ const connectRuns = underEveryTheme(async (theme) => {
   return problems
 })
 
-for (const theme of THEMES) {
+for (const theme of VARIANTS) {
   test(`under ${theme}, Connect joins the two elements each link names at any window size, in presenter mode and after the layout changes`, async () => {
     assert.deepEqual(await connectRuns(theme), [])
   })
@@ -815,7 +808,7 @@ const flipRuns = underEveryTheme(async (theme) => {
   return problems
 })
 
-for (const theme of THEMES) {
+for (const theme of VARIANTS) {
   test(`under ${theme}, Flip moves each element between its places at two clicks, forward and back, starting and ending where it rests`, async () => {
     assert.deepEqual(await flipRuns(theme), [])
   })
@@ -883,7 +876,7 @@ const backdropRuns = underEveryTheme(async (theme) => {
   }
 })
 
-for (const theme of THEMES) {
+for (const theme of VARIANTS) {
   test(`under ${theme}, Backdrop sits only on a cover or a section opener, drifts while its slide is shown, and is still everywhere else`, () => backdropRuns(theme))
 }
 

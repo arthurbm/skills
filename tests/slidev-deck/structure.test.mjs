@@ -1,16 +1,16 @@
 // Seam 1, for the structure every Presentation gets from the template: its
 // layouts and structure components, as the browser shows them, under the three
-// themes the sample must work in (see THEMES in support.mjs).
+// versions the sample must work in (see VARIANTS in support.mjs).
 
 import assert from 'node:assert/strict'
 import { access, readdir, readFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 import { test } from 'node:test'
 
-import { THEMES, kitDir, listFiles, listKit, loadSlides, measure, readPreset, sh, skillDir, templateDir } from './support.mjs'
-import { RENAMED, underThemes } from './sample.mjs'
+import { VARIANTS, kitDir, listFiles, listKit, loadSlides, measure, readPreset, sh, skillDir, templateDir } from './support.mjs'
+import { RENAMED, underVariants } from './sample.mjs'
 
-const { dirs, browsers } = underThemes({ rename: true })
+const { dirs, browsers } = underVariants({ rename: true })
 
 async function sectionsOf(dir) {
   const { slides } = await loadSlides(dir)
@@ -104,7 +104,7 @@ function countTransitions(page) {
   page.addEventListener('transitionrun', () => { window.transitionsRun++ })
 }
 
-for (const theme of THEMES) {
+for (const theme of VARIANTS) {
   test(`under ${theme}, the stepped figure reaches the same state at each click, forward, back or opened there`, async () => {
     const { slides } = await loadSlides(dirs[theme])
     const stepped = slides.find((slide) => slide.source?.raw?.includes('<StepFigure'))
@@ -220,7 +220,7 @@ for (const theme of THEMES) {
 
 // The code theme is the template's, so it is checked where the template's
 // tokens are: under the Presets. apple-basic keeps Slidev's own code theme.
-for (const theme of THEMES.filter((theme) => theme !== 'apple-basic')) {
+for (const theme of VARIANTS.filter((theme) => theme !== 'apple-basic')) {
   test(`under ${theme}, code takes its colours from the Preset's code tokens`, async () => {
     const { tokens } = await readPreset(theme)
     const { slides } = await loadSlides(dirs[theme])

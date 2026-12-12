@@ -8,7 +8,7 @@ import { join, relative } from 'node:path'
 import { after, before, test } from 'node:test'
 import { inflateSync } from 'node:zlib'
 
-import { assemble, install, listFiles, loadSlides, removeDir, sampleDir, sh, tempDir, templateDir } from './support.mjs'
+import { assemble, install, installedDeck, listFiles, loadSlides, removeDir, sampleDir, sh, tempDir } from './support.mjs'
 
 // Where the template's export script writes the backup PDF.
 const BACKUP_PDF = 'exports/presentation.pdf'
@@ -21,7 +21,7 @@ let dir
 let tools
 
 before(async () => {
-  dir = await assemble(templateDir, sampleDir)
+  dir = await assemble(join(await installedDeck(), 'template'), sampleDir)
   tools = await tempDir('tools')
   await Promise.all([
     install(dir),

@@ -31,13 +31,23 @@ export async function sh(cmd, args, cwd) {
 
 // Installs every skill the repository offers into `project`, as someone
 // running `npx skills add <repo>` would, and returns the CLI's JSON report.
-export async function installAllSkills(project) {
+let installation
+export function installedSkills() {
+  return installation ??= installAllSkills(tempDir('install'))
+}
+
+export async function installedDeck() {
+  const { report } = await installedSkills()
+  return report.find((skill) => skill.name === 'slidev-deck').path
+}
+
+async function installAllSkills(project) {
   const { stdout } = await sh(
     'npx',
     ['-y', SKILLS_CLI, 'add', repoRoot, '--skill', '*', '--agent', 'claude-code', '--copy', '--yes', '--json'],
     project,
   )
-  return JSON.parse(stdout.slice(stdout.indexOf('[')))
+  return { project, report: JSON.parse(stdout.slice(stdout.indexOf('['))) }
 }
 
 // Every file below `dir`, as paths relative to it, dotfiles included.
@@ -131,14 +141,14 @@ export async function listPresets() {
   return ['bare', ...files.filter((file) => file.endsWith('.css')).map((file) => file.slice(0, -4)).sort()]
 }
 
-function presetPath(name) {
-  return name === 'bare' ? join(templateDir, 'styles/tokens.css') : join(presetsDir, `${name}.css`)
+function presetPath(name, root) {
+  return name === 'bare' ? join(root, 'template/styles/tokens.css') : join(root, 'presets', `${name}.css`)
 }
 
 // A Preset's file as an agent reads it: the font packages it imports, the
 // Setting its header says it suits, its tokens, and whatever else it holds.
-export async function readPreset(name) {
-  const text = await readFile(presetPath(name), 'utf8')
+export async function readPreset(name, root = skillDir) {
+  const text = await readFile(presetPath(name, root), 'utf8')
   const suits = /^\s*\*?\s*Suits:\s*(.+)$/m.exec(text)?.[1].trim()
   let rest = text.replace(/\/\*[\s\S]*?\*\//g, '')
   const imports = [...rest.matchAll(/^@import\s+['"]([^'"]+)['"];\s*$/gm)].map(([, specifier]) => specifier)
@@ -157,9 +167,9 @@ export async function readPreset(name) {
 // Applies a Preset to an installed Presentation the way the skill tells an
 // agent to: its file replaces `styles/tokens.css`, then each font package it
 // imports is installed.
-export async function usePreset(dir, name) {
-  await cp(presetPath(name), join(dir, 'styles/tokens.css'))
-  const { imports } = await readPreset(name)
+async function usePreset(dir, name, root) {
+  await cp(presetPath(name, root), join(dir, 'styles/tokens.css'))
+  const { imports } = await readPreset(name, root)
   const packages = [...new Set(imports.map((specifier) => specifier.split('/').slice(0, specifier.startsWith('@') ? 2 : 1).join('/')))]
   if (packages.length) await sh('pnpm', ['add', '--prefer-offline', ...packages], dir)
 }
@@ -186,24 +196,24 @@ export async function measure(dir, args = []) {
   return { code: result.code, report }
 }
 
-// The three themes the sample must work under: the bare Preset and the dark
+// The three versions the sample must work under: the bare Preset and the dark
 // stage Preset, each a token file over the template, and Slidev's official
 // apple-basic theme, kept the way a Presentation not made from the template
 // keeps its theme.
-export const THEMES = ['bare', 'dark-stage', 'apple-basic']
+export const VARIANTS = ['bare', 'dark-stage', 'apple-basic']
 
 // Pinned so a new release of the theme cannot change what the check observes.
 const APPLE_BASIC = '@slidev/theme-apple-basic@0.25.1'
 
-// Puts an installed Presentation under one of THEMES. A Preset is applied as
+// Puts an installed Presentation under one of VARIANTS. A Preset is applied as
 // the skill tells an agent to. apple-basic is a Presentation that keeps
 // another theme and takes the template's components, layouts, footer and code
 // theme, but not its stylesheet: `styles/`, which holds every token and class
 // of the template's, is removed. The headmatter names the theme, and the font
 // floors are set to the sizes apple-basic itself gives text (17.6 px) and code
 // (12 px) on the canvas.
-export async function useTheme(dir, name) {
-  if (name !== 'apple-basic') return usePreset(dir, name)
+export async function useVariant(dir, name, root) {
+  if (name !== 'apple-basic') return usePreset(dir, name, root)
   await rm(join(dir, 'styles'), { recursive: true, force: true })
   const entry = join(dir, 'slides.md')
   const text = await readFile(entry, 'utf8')
