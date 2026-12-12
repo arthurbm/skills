@@ -102,3 +102,25 @@ defect: font-floor
 ---
 
 <small style="font-size:16px">A label below its own floor</small>
+
+---
+defect: cut-code
+---
+
+<pre style="width:200px;overflow:hidden;transform-origin:0 0;transform:scale(.5);font:40px monospace">123456789012</pre>
+
+---
+
+<pre style="width:200px;overflow:hidden;transform-origin:0 0;transform:scale(2);font:18px monospace">123456789012</pre>
+
+---
+defect: overflow
+---
+
+<div style="position:absolute;inset:0;width:1150px;height:700px;background:red"></div>
+
+---
+defect: overflow
+---
+
+<svg width="1" height="1" style="overflow:visible"><path d="M0 0 L1150 200" stroke="red"/></svg>

@@ -159,10 +159,12 @@ export function inspect(config) {
       const s = style(a)
       if (s.overflowX === 'visible' && s.overflowY === 'visible') continue
       const r = a.getBoundingClientRect()
+      const sx = r.width / a.offsetWidth
+      const sy = r.height / a.offsetHeight
       const box = toCanvas({
-        left: r.left + a.clientLeft * S, top: r.top + a.clientTop * S,
-        right: r.left + (a.clientLeft + (a.clientWidth || a.offsetWidth)) * S,
-        bottom: r.top + (a.clientTop + (a.clientHeight || a.offsetHeight)) * S,
+        left: r.left + a.clientLeft * sx, top: r.top + a.clientTop * sy,
+        right: r.left + (a.clientLeft + (a.clientWidth || a.offsetWidth)) * sx,
+        bottom: r.top + (a.clientTop + (a.clientHeight || a.offsetHeight)) * sy,
       })
       if (a instanceof SVGElement) Object.assign(box, toCanvas(r))
       region = {
@@ -187,17 +189,23 @@ export function inspect(config) {
   }
   const painted = []
   for (const el of page.querySelectorAll('*')) {
-    if (inFooter(el) || el.closest('svg') !== el && el.closest('svg')) continue
+    if (inFooter(el)) continue
+    // An SVG viewport can be just an anchor for paths drawn beyond it.
+    const svg = el.closest('svg')
+    const shape = svg && svg !== el
+    if (shape && (!(el instanceof SVGGeometryElement) || el.closest('defs, marker, clipPath, mask')
+      || style(svg).overflow !== 'visible')) continue
     const s = style(el)
-    const paints = /^(IMG|VIDEO|CANVAS|svg|IFRAME)$/.test(el.tagName)
+    const paints = (shape && (s.stroke !== 'none' || s.fill !== 'none'))
+      || /^(IMG|VIDEO|CANVAS|svg|IFRAME)$/.test(el.tagName)
       || (s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.backgroundColor !== 'transparent')
       || s.backgroundImage !== 'none'
       || ['Top', 'Right', 'Bottom', 'Left'].some((side) => parseFloat(s[`border${side}Width`]) > 0 && s[`border${side}Style`] !== 'none')
     if (!paints || !shown(el)) continue
     const box = toCanvas(el.getBoundingClientRect())
-    if (box.right - box.left < 1 || box.bottom - box.top < 1) continue
-    // A box that covers the whole slide is its background, not content.
-    if (box.left <= 1 && box.top <= 1 && box.right >= W - 1 && box.bottom >= H - 1) continue
+    if (!shape && (box.right - box.left < 1 || box.bottom - box.top < 1)) continue
+    // Only an exact fit counts as a slide background.
+    if (Math.abs(box.left) <= 1 && Math.abs(box.top) <= 1 && Math.abs(box.right - W) <= 1 && Math.abs(box.bottom - H) <= 1) continue
     painted.push({ el, rects: [box] })
   }
 
