@@ -27,9 +27,9 @@ Regenerate these with the backup, after every change.
 
 ## PowerPoint
 
-When someone needs a PowerPoint file, there are two exports, and neither is the Presentation:
+Both PowerPoint exports attach speaker notes, even after a site build with `--without-notes`. For private notes, export from a copy with the notes removed and verify the Notes pane is empty before sharing.
 
-- `--format pptx` makes each page a picture, with the notes attached. It opens anywhere and edits nowhere.
+- `--format pptx` makes each page a picture. It opens anywhere and edits nowhere.
 - `--format pptx-editable` rebuilds text, lists and solid boxes as native shapes, which can be edited. It keeps as pictures every SVG (Mermaid and Pele diagrams, hand-drawn figures), canvas, video, iframe and typeset formula, and anything drawn with a gradient, a filter, a blend, a clip or a transform; a slide that would be mostly pictures becomes one picture. Fonts are named, not embedded, so the recipient needs them installed. It exports one slide per click by default, and prints what it turned into pictures: read that list to the presenter.
 
 It is usable when the slides are mostly text and boxes and the recipient will edit words. A Presentation built on figures arrives as pictures.
@@ -38,12 +38,12 @@ It is usable when the slides are mostly text and boxes and the recipient will ed
 
 These rules hold for any host:
 
-1. **What leaves is the built site.** The host serves `dist/`, and nothing else in the project reaches it: review material in `review/` (screenshots, measurement reports, the fact check, the rehearsal guide), the PDFs in `exports/` (the notes PDF holds every note), and `PRESENTATION.md`. Whatever is uploaded can be read by whoever reaches the deployment. With a command that uploads a folder, give it `dist/`; with a host that builds from the project, an ignore file keeps the rest out.
+1. **What leaves is the built site.** The host serves `dist/`, and nothing else in the project reaches it: source extracts in `sources/`, review material in `review/` (screenshots, measurement reports, the fact check, the rehearsal guide), the PDFs in `exports/` (the notes PDF holds every note), and `PRESENTATION.md`. Whatever is uploaded can be read by whoever reaches the deployment. With a command that uploads a folder, give it `dist/`; with a host that builds from the project, an ignore file keeps the rest out.
 2. **Deep links reach a slide.** The slide number is in the path, so reloading `/12` must not give a 404. `slidev build` writes `_redirects` (read by Netlify and Cloudflare Pages) and `404.html` (GitHub Pages); any other host needs a rewrite of every path to `index.html`, or a build with `--router-mode hash`.
-3. **A site under a path** (`example.com/talks/name/`) is built with `--base /talks/name/`.
+3. **A site under a path** (`example.com/slides/name/`) is built with `--base /slides/name/`.
 4. **Open the published site on another device before the day**: the cover, a deep link, a slide with a figure, and the fonts.
 
-The template carries one worked example, for Vercel: `vercel.json` builds on the host, serves `dist/` with the rewrite of rule 2, and skips Playwright's browser download, which the host never uses; `.vercelignore` keeps everything in rule 1 out of the upload. Deploy with `vercel deploy` from the project folder. For another host, delete both files and follow the four rules with that host's own configuration.
+The template carries one worked example, for Vercel: `vercel.json` builds on the host, serves `dist/` with the rewrite of rule 2, and skips Playwright’s browser download for a site-only build. For a download button, set `download: https://example.org/public.pdf` to a separately published PDF. Setting `download: true` generates the PDF during the build and needs Chromium on the host. `.vercelignore` keeps the private files out of the upload. Deploy with `vercel deploy` from the project folder. For another host, delete both files and follow the four rules with that host's own configuration.
 
 ## The day
 
@@ -56,4 +56,4 @@ The template carries one worked example, for Vercel: `vercel.json` builds on the
 Offer these when the slides are done. Run each only when the presenter says yes.
 
 - **A fact check**, when the content is technical. An agent that has not seen the work reads the slides and the notes against the sources in `PRESENTATION.md` and checks every claim, number, piece of code and citation. Its report goes to `review/fact-check.md`, and the presenter decides on each finding. The agent that wrote the slides reads what it meant to write; fresh eyes read what is there.
-- **A rehearsal guide**, in `review/rehearsal.md`: a card per slide with its point and the first sentence to say; the elapsed time each slide should start at; what to cut, in order, if the talk runs late; and the questions the audience is likely to ask, each with a short answer.
+- **A rehearsal guide**, in `review/rehearsal.md`: a card per slide with its point and the first sentence to say; the elapsed time each slide should start at; what to cut, in order, if the Presentation runs late; and the questions the audience is likely to ask, each with a short answer.

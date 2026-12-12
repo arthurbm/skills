@@ -24,8 +24,7 @@
   A text the view does not show whole is hidden while the view is there, so
   no label shows cut in half: draw each region so the labels that matter in
   it fall inside. Text grows with the view, so text that reads at the whole
-  figure reads closer in. In print, under reduced motion and outside the
-  slideshow the view is at its region at once.
+  figure reads closer in. In print, under reduced motion and outside play mode the view is at its region at once.
 
   Optional CSS variables: --zoom-duration (1000ms).
 -->
@@ -44,7 +43,7 @@ const props = defineProps({
 const { $renderContext } = useSlideContext()
 const { isPrintMode } = useNav()
 
-// Motion only where someone watches it happen: in the slideshow and the
+// Motion only where someone watches it happen: in play mode and the
 // presenter, never in print or in the overview.
 const moving = () => !isPrintMode.value && ['slide', 'presenter', 'previewNext'].includes($renderContext.value)
 

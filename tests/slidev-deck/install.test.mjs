@@ -5,18 +5,19 @@ import { access, readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { after, before, test } from 'node:test'
 
-import { assemble, install, installAllSkills, kitDir, listFiles, listKit, measure, presetsDir, removeDir, repoRoot, sampleDir, sh, tempDir, templateDir } from './support.mjs'
+import { assemble, install, installedSkills, kitDir, listFiles, listKit, measure, presetsDir, removeDir, repoRoot, sampleDir, sh, templateDir } from './support.mjs'
 
 let project
 let report
 let presentation
 
 before(async () => {
-  project = await tempDir('install')
-  report = await installAllSkills(project)
+  const copy = await installedSkills()
+  project = copy.project
+  report = copy.report
 })
 
-after(() => Promise.all([project, presentation].filter(Boolean).map(removeDir)))
+after(() => presentation && removeDir(presentation))
 
 test('installing from the local repository brings this repository\'s skills and no vendored ones', () => {
   const names = report.map((skill) => skill.name).sort()
@@ -91,12 +92,16 @@ test('every link in the installed skill\'s Markdown leads somewhere', async () =
   const pages = (await listFiles(installed)).filter((path) => path.endsWith('.md') && !path.startsWith('template/'))
   for (const page of pages) {
     const text = await readFile(join(installed, page), 'utf8')
-    const anchors = [...text.matchAll(/^#+\s+(.+)$/gm)].map(([, heading]) => slug(heading))
     for (const [, target] of text.matchAll(/\]\(([^)\s]+)\)/g)) {
       if (/^[a-z]+:/.test(target)) continue
       const [path, anchor] = target.split('#')
-      if (path) await access(join(installed, dirname(page), path)).catch(() => assert.fail(`${page} links to missing ${target}`))
-      else assert.ok(anchors.includes(anchor), `${page} links to missing heading #${anchor}`)
+      const destination = path ? join(installed, dirname(page), path) : join(installed, page)
+      await access(destination).catch(() => assert.fail(`${page} links to missing ${target}`))
+      if (anchor) {
+        const markdown = path ? await readFile(destination, 'utf8') : text
+        const headings = [...markdown.matchAll(/^#+[ \t]+(.+)$/gm)].map(([, heading]) => slug(heading))
+        assert.ok(headings.includes(anchor), `${page} links to missing heading ${target}`)
+      }
     }
   }
 })

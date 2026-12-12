@@ -137,6 +137,14 @@
   color: var(--color-text-muted);
 }
 
+/* A pair inside one block. Code can shrink to its column. */
+.slidev-layout .slide-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-block);
+}
+
+.slidev-layout .slide-emphasis,
 .slidev-layout strong {
   font-weight: 650;
   color: var(--color-accent);

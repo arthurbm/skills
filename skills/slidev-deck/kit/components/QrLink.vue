@@ -28,6 +28,7 @@ import { computed } from 'vue'
 import { encode } from 'uqr'
 
 const props = defineProps({
+  ariaName: { type: String, default: '' },
   url: { type: String, required: true },
   label: { type: String, default: '' },
   size: { type: Number, default: 200 },
@@ -55,7 +56,7 @@ const parts = computed(() => (props.label || props.url.replace(/^https?:\/\//, '
       :width="size"
       :height="size"
       role="img"
-      :aria-label="`QR code for ${url}`"
+      :aria-label="ariaName || `QR code for ${url}`"
       shape-rendering="crispEdges"
     >
       <rect class="qr-link__tile" :width="units" :height="units" />

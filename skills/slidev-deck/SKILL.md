@@ -19,7 +19,7 @@ These words name the things this skill makes. Use each one the same way every ti
 
 ## Starting
 
-- **A Slidev project is here** (a `slides.md` with `@slidev/cli` in `package.json`): work on it. One not made from this skill's template is revised in place, with its own `PRESENTATION.md` created in the alignment; it moves to the template only when the presenter asks ([ALIGNMENT.md](ALIGNMENT.md#an-existing-presentation)).
+- **A Slidev project is here** (a `slides.md` with `@slidev/cli` in `package.json`): work on it. One not made from this skill's template is revised in place, with its agreement recorded in `PRESENTATION.md`; it moves to the template only when the presenter asks ([ALIGNMENT.md](ALIGNMENT.md#an-existing-presentation)).
 - **No Slidev project, and no format named**: propose Slidev in one line, and continue only if the presenter accepts. The choice of tool is theirs.
 
 Slidev's own syntax lives in the reference that ships with the installed Slidev, `node_modules/@slidev/cli/skills/slidev/`, which matches the version in use; the public docs at sli.dev are the fallback.
@@ -34,8 +34,8 @@ One agent builds the Presentation, section by section: that is the default. Seve
 
 1. **Alignment** (mandatory). Ask first where the Presentation will be seen, its Setting, because that decides font size, background, text density, motion and delivery ([SETTINGS.md](SETTINGS.md)); then the rest in one round, each question with your recommended answer. _Done when_ the answers are in `PRESENTATION.md` and the presenter has said to go on. Reference: [ALIGNMENT.md](ALIGNMENT.md).
 2. **Outline.** Read the sources, then agree the arc, the running example, the sections with minutes that add up to the duration, and the asserting title of each slide, before any slide exists. _Done when_ the presenter approves the outline in `PRESENTATION.md`. Reference: [OUTLINE.md](OUTLINE.md).
-3. **Visual direction.** Start from the presenter's own palette, or offer two or three directions in a line each, possibly from a Preset; then show the chosen one as three real slides (a cover, a content slide, a figure) before the rest are written. _Done when_ the presenter approves those three slides as they render. Reference: [VISUAL-DIRECTION.md](VISUAL-DIRECTION.md).
-4. **Scaffold.** Start a new Presentation from the template, as in [Scaffolding](#scaffolding). _Done when_ the scaffolded Presentation builds.
+3. **Scaffold a new Presentation.** Use the [template](#scaffolding) so the presenter can judge the Visual direction on running slides. _Done when_ the scaffold builds.
+4. **Visual direction.** Start from the presenter's own palette, or offer two or three directions in a line each, possibly from a Preset; then show the chosen one as three real slides (a cover, a content slide, a figure) before the rest are written. _Done when_ the presenter approves those three slides as they render. Reference: [VISUAL-DIRECTION.md](VISUAL-DIRECTION.md).
 5. **Slides.** Write section by section, one section file at a time, to the house rules, varying the slide shapes with the template's layouts. Before building a slide whose shape recurs across Presentations (an agenda, a comparison, a sequence in time, a closing slide), read [KIT.md](KIT.md): a ready piece may fit, copied in only for that slide. _Done when_ every slide of the outline exists with its speaker notes. References: [HOUSE-RULES.md](HOUSE-RULES.md), [STRUCTURE.md](STRUCTURE.md).
 6. **Measurement** (mandatory). Measure every slide at every click before calling anything done; a build that passes proves only that it builds. _Done when_ the measurement is clean and the final state of each slide has been looked at. Reference: [MEASUREMENT.md](MEASUREMENT.md).
 7. **Delivery and the day.** Export, publish and prepare the day it is presented; offer a fact check and a rehearsal guide, and run each only on a yes. _Done when_ the backup PDF matches the last change and the presenter knows how the slides will be controlled. Reference: [DELIVERY.md](DELIVERY.md).
@@ -46,7 +46,7 @@ Two references serve every phase that writes slides: [MOTION.md](MOTION.md) befo
 
 The template in [`template/`](template/) is a complete Presentation that fixes structure only; its look comes from its tokens.
 
-1. Copy the template's contents, dotfiles included, into the Presentation's folder: `cp -Rn <this skill's folder>/template/. <folder>/` (`-n` keeps the `PRESENTATION.md` the alignment wrote).
+1. Copy the template’s contents, including dotfiles, into the project folder. Skip existing files to preserve the agreement in `PRESENTATION.md`.
 2. Name the Presentation in `slides.md` (`title:` and the cover) and in `package.json`.
 3. Write one file per section in `pages/`, named `NN-name.md`, and import each from `slides.md` with `src:`, naming the section with `section:` on the import. One file per section lets you edit a section without touching the rest, even in a short Presentation. Rename the template's single placeholder section rather than keeping it.
 4. Install with the package manager the workspace already uses, pnpm when there is none.
@@ -55,10 +55,9 @@ _Done when_ the build script in `package.json` completes.
 
 What the template fixes, and why:
 
-- **`theme: none`.** A Presentation's identity is its own; an installed theme gives every Presentation the same look, and its styles then have to be undone one by one.
+- **`theme: none`.** Each Presentation has its own Visual direction. An installed theme gives every Presentation the same look, and its styles then have to be undone one by one.
 - **Tokens named by role** in `styles/tokens.css`, which ships as the bare Preset. Colour and font are named only there, so changing the look, or applying another Preset from [`presets/`](presets/), is a one-file edit and each colour keeps one role. The scale and spacing in `styles/index.css` stay the same under every Preset.
-- **The footer** (`slide-bottom.vue`) shows the slide's section, its `source:` when the frontmatter gives one, and the slide number; it hides on the cover, on section openers and on any slide with `footer: false`. A reference goes in `source:`, which leaves the title free to state the slide's point.
-- **Four layouts and three components** for the shape of slides: `cover`, `section` (the opener of each section, with a trail of every section), `statement` and `figure` (a full figure); `SectionTrail`, `Figure` (an image that cannot break the build when its file is missing) and `StepFigure` (an example of a figure stepped by clicks). [STRUCTURE.md](STRUCTURE.md) says when to use each. They work under any theme, and anything new written for a Presentation follows the same contract ([STRUCTURE.md](STRUCTURE.md#working-in-any-theme)), so a Presentation can change its look without rewriting them.
+- **Layouts, components and footer.** [STRUCTURE.md](STRUCTURE.md) explains when to use each and [how to keep new pieces portable](STRUCTURE.md#working-in-any-theme).
 - **`twoslash: false`.** Type-checked code samples break the build with some TypeScript versions and are rarely worth the risk on a slide.
 - **Delivery.** The `build` script leaves the speaker notes out, `export` writes the backup PDF to `exports/`, and `vercel.json` with `.vercelignore` is a worked hosting example; [DELIVERY.md](DELIVERY.md) says why, and what to change for another host.
 - **`canvasWidth: 980`.** Font sizes in this skill are measured on this canvas; changing it changes every floor.

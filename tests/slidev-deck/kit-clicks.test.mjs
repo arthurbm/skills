@@ -1,30 +1,17 @@
 // Seam 1, for the Kit pieces whose content follows the clicks (Predict,
-// CodeWalk, Swap), as the browser shows them under the three themes the
-// sample must work in (see THEMES in support.mjs). Each state is read at every
+// CodeWalk, Swap), as the browser shows them under the three versions the
+// sample must work in (see VARIANTS in support.mjs). Each state is read at every
 // click three ways, going forward, coming back and opened there, and the three
 // readings must agree: a presenter going back during questions sees what the
 // audience saw the first time.
 
 import assert from 'node:assert/strict'
-import { before, test } from 'node:test'
+import { test } from 'node:test'
 
-import { THEMES, listKit, loadSlides } from './support.mjs'
-import { underThemes } from './sample.mjs'
+import { VARIANTS } from './support.mjs'
+import { slidesWith, underVariants } from './sample.mjs'
 
-let pieces
-const { dirs, browsers } = underThemes()
-
-before(async () => { pieces = await listKit() })
-
-// The slides of the Presentation in `dir` that use the piece, as Slidev reads them.
-async function slidesWith(dir, name) {
-  const piece = pieces.find((piece) => piece.name === name)
-  assert.ok(piece, `the Kit has ${name}`)
-  const { slides } = await loadSlides(dir)
-  const found = slides.filter((slide) => piece.usedIn(slide.source?.raw ?? ''))
-  assert.ok(found.length > 0, `the sample uses ${name}`)
-  return found
-}
+const { dirs, browsers } = underVariants()
 
 // The strings of an array prop written in the slide, `:name="['…', '…']"`,
 // each in single quotes as the Kit reference shows.
@@ -70,7 +57,7 @@ async function atEveryClick(view, n, read) {
   return forward
 }
 
-for (const theme of THEMES) {
+for (const theme of VARIANTS) {
   test(`under ${theme}, Predict holds its answer back until the click, out of the title and of the slide as it arrives`, async () => {
     const view = browsers[theme]
     for (const slide of await slidesWith(dirs[theme], 'Predict')) {
@@ -137,7 +124,7 @@ function rangeLines(range, count) {
   })
 }
 
-for (const theme of THEMES) {
+for (const theme of VARIANTS) {
   test(`under ${theme}, CodeWalk explains the lines highlighted at every click, forward and back`, async () => {
     const view = browsers[theme]
     for (const slide of await slidesWith(dirs[theme], 'CodeWalk')) {
@@ -168,7 +155,7 @@ for (const theme of THEMES) {
   })
 }
 
-for (const theme of THEMES) {
+for (const theme of VARIANTS) {
   test(`under ${theme}, Swap shows its items one per click in one place, at the same outer size at every click`, async () => {
     const view = browsers[theme]
     for (const slide of await slidesWith(dirs[theme], 'Swap')) {

@@ -60,6 +60,7 @@ export function describe() {
   const { nav, configs } = window.__slidev__
   return {
     total: nav.total,
+    starts: nav.slides.map((route) => route.meta.slide.frontmatter.clicksStart ?? 0),
     canvasWidth: configs.canvasWidth,
     aspectRatio: configs.aspectRatio,
     routerMode: configs.routerMode,
@@ -159,10 +160,12 @@ export function inspect(config) {
       const s = style(a)
       if (s.overflowX === 'visible' && s.overflowY === 'visible') continue
       const r = a.getBoundingClientRect()
+      const sx = r.width / a.offsetWidth
+      const sy = r.height / a.offsetHeight
       const box = toCanvas({
-        left: r.left + a.clientLeft * S, top: r.top + a.clientTop * S,
-        right: r.left + (a.clientLeft + (a.clientWidth || a.offsetWidth)) * S,
-        bottom: r.top + (a.clientTop + (a.clientHeight || a.offsetHeight)) * S,
+        left: r.left + a.clientLeft * sx, top: r.top + a.clientTop * sy,
+        right: r.left + (a.clientLeft + (a.clientWidth || a.offsetWidth)) * sx,
+        bottom: r.top + (a.clientTop + (a.clientHeight || a.offsetHeight)) * sy,
       })
       if (a instanceof SVGElement) Object.assign(box, toCanvas(r))
       region = {
@@ -187,17 +190,23 @@ export function inspect(config) {
   }
   const painted = []
   for (const el of page.querySelectorAll('*')) {
-    if (inFooter(el) || el.closest('svg') !== el && el.closest('svg')) continue
+    if (inFooter(el)) continue
+    // An SVG viewport can be just an anchor for paths drawn beyond it.
+    const svg = el.closest('svg')
+    const shape = svg && svg !== el
+    if (shape && (!(el instanceof SVGGeometryElement) || el.closest('defs, marker, clipPath, mask')
+      || style(svg).overflow !== 'visible')) continue
     const s = style(el)
-    const paints = /^(IMG|VIDEO|CANVAS|svg|IFRAME)$/.test(el.tagName)
+    const paints = (shape && (s.stroke !== 'none' || s.fill !== 'none'))
+      || /^(IMG|VIDEO|CANVAS|svg|IFRAME)$/.test(el.tagName)
       || (s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.backgroundColor !== 'transparent')
       || s.backgroundImage !== 'none'
       || ['Top', 'Right', 'Bottom', 'Left'].some((side) => parseFloat(s[`border${side}Width`]) > 0 && s[`border${side}Style`] !== 'none')
     if (!paints || !shown(el)) continue
     const box = toCanvas(el.getBoundingClientRect())
-    if (box.right - box.left < 1 || box.bottom - box.top < 1) continue
-    // A box that covers the whole slide is its background, not content.
-    if (box.left <= 1 && box.top <= 1 && box.right >= W - 1 && box.bottom >= H - 1) continue
+    if (!shape && (box.right - box.left < 1 || box.bottom - box.top < 1)) continue
+    // Only an exact fit counts as a slide background.
+    if (Math.abs(box.left) <= 1 && Math.abs(box.top) <= 1 && Math.abs(box.right - W) <= 1 && Math.abs(box.bottom - H) <= 1) continue
     painted.push({ el, rects: [box] })
   }
 
@@ -227,9 +236,9 @@ export function inspect(config) {
     const size = fontSize(el)
     const role = inFooter(el) || el.closest('pre, code, kbd, samp, figcaption, small, sub, sup, svg, [data-measure="label"]')
       ? 'label'
-      : el.closest('p, li, blockquote, dd, dt, h1, h2, h3, h4, h5, h6, td, th') ? 'text' : 'label'
-    const floor = role === 'text' ? config.floor : config.labelFloor
-    if (size < floor - 0.25) report('font-floor', el, `${Math.round(size * 10) / 10} px, below the ${floor} px floor for ${role === 'text' ? 'main text' : 'code and labels'}`)
+      : 'text'
+    const floor = (role === 'text' ? config.floor : config.labelFloor) * W / 980
+    if (size < floor - 0.25) report('font-floor', el, `${Math.round(size * 10) / 10} px, below the ${Math.round(floor * 10) / 10} px floor for ${role === 'text' ? 'main text' : 'code and labels'}`)
   }
   for (const { el, rects } of painted) {
     for (const [side, by] of past(rects[0])) report('overflow', el, `${el.tagName.toLowerCase()} runs ${round(by)} px past ${side} of the slide`)
@@ -296,12 +305,14 @@ export function inspect(config) {
     const [light, dark] = [luminance(fore), luminance(back)].sort((a, b) => b - a)
     const ratio = (light + 0.05) / (dark + 0.05)
     const size = fontSize(el)
-    const large = size >= 24 || (size >= 18.66 && parseInt(style(el).fontWeight) >= 700)
-    const threshold = large ? config.contrastLarge : config.contrast
+    const referenceSize = size * 980 / W
+    const large = referenceSize >= 24 || (referenceSize >= 18.66 && parseInt(style(el).fontWeight) >= 700)
+    const threshold = large && config.contrastLarge != null ? config.contrastLarge : config.contrast
     if (ratio < threshold) report('contrast', el, `${hex(fore)} on ${hex(back)} is ${Math.floor(ratio * 100) / 100}:1, below ${threshold}:1`)
   }
 
   return {
+    click: nav.clicks,
     clicksTotal: nav.clicksTotal,
     findings: Object.entries(findings).map(([check, items]) => ({ check, items })),
   }

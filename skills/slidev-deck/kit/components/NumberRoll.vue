@@ -16,7 +16,7 @@
   The value is plain text in the slide's font, with figures of equal width, in
   a box as wide as the widest value, so nothing beside it moves as it counts.
   It counts on a Web Animations clock, so the measurement waits for it, and
-  in print, under reduced motion and outside the slideshow it shows the value
+  in print, under reduced motion and outside play mode it shows the value
   at once.
 
   Optional CSS variables: --number-roll-duration (800ms).
@@ -35,7 +35,7 @@ const props = defineProps({
 const { $renderContext } = useSlideContext()
 const { isPrintMode } = useNav()
 
-// Motion only where someone watches it happen: in the slideshow and the
+// Motion only where someone watches it happen: in play mode and the
 // presenter, never in print, in the overview, or under reduced motion.
 function still() {
   return isPrintMode.value
@@ -44,7 +44,11 @@ function still() {
 }
 
 const target = computed(() => Number(props.values[Math.max(0, Math.min(Math.floor(props.step), props.values.length - 1))]))
-const places = computed(() => props.decimals ?? Math.max(0, ...props.values.map((value) => (String(value).split('.')[1] ?? '').length)))
+function decimalPlaces(value) {
+  const [mantissa, exponent = 0] = String(value).split('e')
+  return (mantissa.split('.')[1]?.length ?? 0) - Number(exponent)
+}
+const places = computed(() => props.decimals ?? Math.max(0, ...props.values.map(decimalPlaces)))
 const formatter = computed(() => new Intl.NumberFormat(props.locale, { minimumFractionDigits: places.value, maximumFractionDigits: places.value }))
 const widest = computed(() => props.values.map((value) => formatter.value.format(value)).reduce((a, b) => (b.length > a.length ? b : a), ''))
 
@@ -80,7 +84,14 @@ watch(target, (to) => {
     shown.value = to
     return
   }
-  const duration = parseFloat(getComputedStyle(root.value).getPropertyValue('--number-roll-duration')) || 800
+  const time = getComputedStyle(root.value).getPropertyValue('--number-roll-duration').trim()
+  const duration = /^(?:\d*\.)?\d+m?s$/i.test(time)
+    ? parseFloat(time) * (/ms$/i.test(time) ? 1 : 1000)
+    : 800
+  if (!duration) {
+    shown.value = to
+    return
+  }
   // An animation with no keyframes is a clock the page knows about: the
   // value follows its time, and it ends when the count does.
   const clock = root.value.animate([], { duration })

@@ -26,6 +26,7 @@ import { useSlideContext } from '@slidev/client'
 import { computed, onMounted, onUnmounted, shallowRef } from 'vue'
 
 const props = defineProps({
+  ariaName: { type: String, default: 'Swap' },
   items: { type: Array, required: true },
   at: { type: [String, Number], default: '+1' },
 })
@@ -51,12 +52,12 @@ const shown = computed(() => {
 </script>
 
 <template>
-  <div class="swap" role="group" aria-label="Swap" aria-live="polite">
+  <div class="swap" role="group" :aria-label="ariaName" aria-live="polite">
     <p
       v-for="(item, i) in items"
       :key="i"
       class="swap__item"
-      :class="{ 'is-shown': i === shown }"
+      :class="{ 'swap--shown': i === shown }"
       :aria-hidden="i === shown ? undefined : 'true'"
     >{{ item }}</p>
   </div>
@@ -64,7 +65,7 @@ const shown = computed(() => {
 
 <style scoped>
 .swap {
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --swap-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   display: grid;
   margin: 1.25em 0 0;
   padding-left: 0.75em;
@@ -81,24 +82,24 @@ const shown = computed(() => {
   opacity: 0;
   transform: translateY(8px);
   transition:
-    opacity var(--swap-duration, 250ms) var(--ease-out),
-    transform var(--swap-duration, 250ms) var(--ease-out),
+    opacity var(--swap-duration, 250ms) var(--swap-ease-out),
+    transform var(--swap-duration, 250ms) var(--swap-ease-out),
     visibility 0s linear var(--swap-duration, 250ms);
 }
 
-.swap__item.is-shown {
+.swap__item.swap--shown {
   visibility: visible;
   opacity: 1;
   transform: none;
   transition:
-    opacity var(--swap-duration, 250ms) var(--ease-out),
-    transform var(--swap-duration, 250ms) var(--ease-out),
+    opacity var(--swap-duration, 250ms) var(--swap-ease-out),
+    transform var(--swap-duration, 250ms) var(--swap-ease-out),
     visibility 0s;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .swap__item,
-  .swap__item.is-shown {
+  .swap__item.swap--shown {
     transform: none;
   }
 }

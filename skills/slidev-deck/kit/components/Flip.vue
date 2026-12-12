@@ -17,7 +17,9 @@
   step 1. At each click every element marked `data-flip` moves from where it
   was to where the new step puts it, growing or shrinking on the way; one that
   was not shown fades in once the others have moved. Pass the click count as
-  `step` and set `clicks:` in the slide's frontmatter to the last step.
+  `step`. The layout holds at step 1 by default. For more positions set
+  `:last="2"` to the final layout step and give the slide at least that many
+  clicks. Mark HTML boxes, wrapping an SVG in one to give it a layout width.
 
   Each element ends exactly in its place for the step, with no transform
   left (the editable PowerPoint export keeps it as an element, not a
@@ -25,7 +27,7 @@
   fit-content`) so its shape stays the same and only its size changes; a box
   that changes shape is stretched on the way. Keep the piece's own box the
   same size at every step: what sits below it is laid out by the slide and
-  would jump. In print, under reduced motion and outside the slideshow each
+  would jump. In print, under reduced motion and outside play mode each
   element is in its place at once.
 
   Optional CSS variables: --flip-duration (800ms).
@@ -36,9 +38,10 @@ import { useNav, useSlideContext } from '@slidev/client'
 
 const props = defineProps({
   step: { type: Number, default: 0 },
+  last: { type: Number, default: 1 },
 })
 
-const at = computed(() => Math.max(0, Math.floor(props.step)))
+const at = computed(() => Math.max(0, Math.min(props.last, Math.floor(props.step))))
 
 const { $renderContext } = useSlideContext()
 const { isPrintMode } = useNav()
@@ -46,7 +49,7 @@ const { isPrintMode } = useNav()
 const root = ref(null)
 let ready = false
 
-// Motion only where someone watches it happen: in the slideshow and the
+// Motion only where someone watches it happen: in play mode and the
 // presenter, never in print, in the overview, or under reduced motion.
 function still() {
   return !ready
@@ -73,10 +76,14 @@ onUpdated(() => {
   if (!before) return
   const seen = before
   before = null
-  const duration = parseFloat(getComputedStyle(root.value).getPropertyValue('--flip-duration')) || 800
+  const time = getComputedStyle(root.value).getPropertyValue('--flip-duration').trim()
+  const duration = /^(?:\d*\.)?\d+m?s$/i.test(time)
+    ? parseFloat(time) * (/ms$/i.test(time) ? 1 : 1000)
+    : 800
   for (const el of items()) {
     flights.get(el)?.cancel()
     flights.delete(el)
+    if (!duration) continue
     const was = seen.get(el)
     const now = el.getBoundingClientRect()
     if (!now.width || !now.height || !el.offsetWidth) continue

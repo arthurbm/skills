@@ -4,7 +4,7 @@
   allowed and stays quieter.
 
   Optional CSS variables: --slide-statement-size, --slide-statement-width (the
-  measure of the sentence, in characters).
+  measure of the sentence, in characters), --slide-statement-detail-opacity.
 -->
 <template>
   <div class="slidev-layout statement">
@@ -32,6 +32,6 @@
 
 .statement__body :slotted(:not(h1)) {
   margin: 0.75em 0 0;
-  opacity: 0.75;
+  opacity: var(--slide-statement-detail-opacity, 0.75);
 }
 </style>

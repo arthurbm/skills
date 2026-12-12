@@ -4,7 +4,7 @@
 
 - **Setting**: In a room, not yet known: a classroom with a projector.
 - **Audience**: Second-year computing students who know lists and sorting and have not met hashing. Nobody is asked to answer aloud.
-- **Thesis**: A hash table answers "is this key here?" in about the same time whether it holds a hundred keys or a million.
+- **Thesis**: With well-distributed probes and spare slots, a hash table can keep the average search short as it grows.
 - **Duration**: 20 min of slides, then questions with the takeaways left up; no date, this is the skill's sample.
 - **Confidence in the subject**: Sure of the material.
 - **Speaker notes**: Short prompts, with the time of each slide.
@@ -19,7 +19,13 @@
 
 Knuth, _The Art of Computer Programming_, vol. 3, 2nd ed.: §6.1 for sequential search, §6.2.1 for binary search, §6.4 for hashing.
 
-Cormen, Leiserson, Rivest and Stein, _Introduction to Algorithms_, 3rd ed.: §11.4 for open addressing and the bound on probes.
+Cormen, Leiserson, Rivest and Stein, _Introduction to Algorithms_, 3rd ed.: [§11.2 and §11.4](https://www.khoury.northeastern.edu/home/vip/teach/Algorithms/7_hash_RBtree_simpleDS/CLRS_hashes.pdf) for collision handling and Theorem 11.6 for misses under uniform hashing.
+
+[Princeton COS 226, Hash Tables](https://www.cs.princeton.edu/courses/archive/fall14/cos226/lectures/study/34HashTables%2B35SearchingApplications.html) for the linear probing estimate at half load.
+
+[CompHist, Data Structures](https://www.geschichte-der-informatik.de/articles/data_structures/) for Luhn, Dumey and Peterson.
+
+[lookup.py](lookup.py) counts reads for the first absent even ID after a sequence of even IDs. The illustrated names use hypothetical hash values.
 
 ## Outline
 
@@ -32,38 +38,38 @@ Arc: the cost the audience already pays, the idea that removes it, the cost that
 ### 1. The problem (3 min)
 
 1. Section opener: Why looking up a name gets slower as the list grows
-2. We go from the cost of searching to the cost of not searching (the agenda, Outline)
+2. We can start the search close to the key (the agenda, Outline)
 3. Searching a list gets slower with every item added
 4. Sorting helps, but each lookup still grows with the list
 5. Full figure, photograph to find: a phone book is a sorted list, opened near the middle
 
 ### 2. The idea (5 min)
 
-1. Section opener: Compute where the key lives instead of searching for it
-2. A hash turns the key into the place where it is stored
-3. A hash sends each key straight to its own slot
-4. The list takes a thousand times longer at a million names (the room guesses the hash table's time before the demo, Predict)
-5. Timed on a laptop, the list slows a thousandfold and the hash table not at all (live demo, with its saved output as the backup, Terminal)
-6. Lookup cost stays flat as the table grows
+1. Section opener: Compute where to start looking
+2. A hash tells us where to start looking
+3. These three keys hash to different slots
+4. A missing ID makes us read the whole list (the room guesses the number of probes before the demo, Predict)
+5. In this example the table needs just two probes (live demo, with its saved output as the backup, Terminal)
+6. Spare slots can keep lookups short as the table grows
 
 ### 3. The cost (11.5 min)
 
 1. Section opener: What a hash table pays for its speed, and how to keep it low
-2. A hash table buys its flat lookup with order and spare room (Compare)
+2. Our table trades space and sorted order for speed (Compare)
 3. Two keys can hash to one slot, and the table needs a rule for it (chaining, double hashing, linear probing, one per click, Swap)
-4. Hashing was in use for ten years before anyone worked out its cost (Timeline)
-5. The load factor alone sets the cost of a lookup
-6. At nine tenths full, the bound comes to ten probes (the general bound moves aside for its instance, Flip)
-7. Full figure: the cost curve, flat until half full and steep past three quarters
-8. Past three quarters full, each lookup gets expensive fast
-9. Filling the table from half to nine tenths multiplies the probes by five (NumberRoll)
+4. Hashing went from an internal memo to print in three years (Timeline)
+5. With uniform hashing, load bounds the average miss cost
+6. At 90% load, uniform hashing bounds the mean at ten probes (the general bound moves aside for its instance, Flip)
+7. Full figure: the upper bound on the expected probes for a miss under uniform hashing
+8. The bound for uniform hashing rises steeply past 75%
+9. The uniform hashing bound grows fivefold from 50% to 90% (NumberRoll)
 10. Chaining keeps every key that lands in a slot on a list hanging from it (Draw)
-11. A collision sends the key on to the next free slot
-12. Probing piles keys into runs, and a key that lands in a run walks to its end (Zoom)
+11. Linear probing takes the next free slot after a collision
+12. Linear probing can make long runs even at half load (Zoom)
 13. Each probe steps to the next slot until it finds the key or a gap (the explanation beside the code follows the highlight, CodeWalk)
 14. Each term of the probing formula is a line of the lookup (each term linked to its line, Connect)
 15. A lookup for a missing key walks on until it meets an empty slot (Travel)
-16. Growing the table before it fills keeps every lookup short
+16. Growing early keeps the average miss cost low under uniform hashing
 17. Takeaways, left up for questions, with a link to further reading (QrLink)
 
 Cut first if time runs short: the slide on sorting in section 1.
@@ -78,4 +84,4 @@ The bare Preset, unchanged: this sample exists to exercise the template, so it k
 
 ## Departures
 
-No element tied to the subject in the Visual direction: the sample is measured under several themes and must stay neutral.
+No element tied to the subject in the Visual direction: the sample is measured under several Presets and an external theme and must stay neutral.

@@ -26,7 +26,7 @@
   count, so it lands on the same point whether the click is reached forward,
   backward or directly; a click taken mid-move sets off from where the
   marker is. In
-  print, under reduced motion and outside the slideshow it stands at its stop
+  print, under reduced motion and outside play mode it stands at its stop
   at once.
 
   Optional CSS variables: --travel-duration (1000ms, the time one stretch
@@ -43,7 +43,7 @@ const props = defineProps({
 const { $renderContext } = useSlideContext()
 const { isPrintMode } = useNav()
 
-// Motion only where someone watches it happen: in the slideshow and the
+// Motion only where someone watches it happen: in play mode and the
 // presenter, never in print, in the overview, or under reduced motion.
 function still() {
   return isPrintMode.value
@@ -88,15 +88,15 @@ function point(length) {
 // cubic-bezier(0.77, 0, 0.175, 1), ease-in-out for what crosses the slide.
 function easeInOut(t) {
   const [x1, y1, x2, y2] = [0.77, 0, 0.175, 1]
-  const at = (a, b, s) => 3 * a * s * (1 - s) ** 2 + 3 * b * s ** 2 * (1 - s) + s ** 3
+  const coordinate = (a, b, s) => 3 * a * s * (1 - s) ** 2 + 3 * b * s ** 2 * (1 - s) + s ** 3
   let lo = 0
   let hi = 1
   for (let i = 0; i < 24; i++) {
     const mid = (lo + hi) / 2
-    if (at(x1, x2, mid) < t) lo = mid
+    if (coordinate(x1, x2, mid) < t) lo = mid
     else hi = mid
   }
-  return at(y1, y2, (lo + hi) / 2)
+  return coordinate(y1, y2, (lo + hi) / 2)
 }
 
 function travel(to) {
@@ -111,7 +111,11 @@ function travel(to) {
   at = to
   marker.style.transform = point(to)
   if (still() || from === to) return
-  const duration = parseFloat(getComputedStyle(root.value).getPropertyValue('--travel-duration')) || 1000
+  const time = getComputedStyle(root.value).getPropertyValue('--travel-duration').trim()
+  const duration = /^(?:\d*\.)?\d+m?s$/i.test(time)
+    ? parseFloat(time) * (/ms$/i.test(time) ? 1 : 1000)
+    : 1000
+  if (!duration) return
   const frames = Array.from({ length: 41 }, (_, i) => ({ transform: point(from + (to - from) * easeInOut(i / 40)) }))
   const animation = marker.animate(frames, { duration })
   const current = { animation, from, to, duration }

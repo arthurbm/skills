@@ -34,4 +34,4 @@ A Presentation made to be read alone follows different rules from one that is sp
 
 When the presenter will present and then send the link, the Setting is where it is presented, and the copy that is sent comes from the export, not from a second version of the slides: a PDF with the notes alongside, when the notes say what the slides leave to the voice, or one page per click, when the steps are the content. Plan for it in the notes and in the outline, not after.
 
-These defaults come from the research behind this skill, kept in its repository at `docs/research/slides-on-calls-and-read-alone.md`, which cites its sources and states what was not verified.
+The [research note](https://github.com/arthurbm/skills/blob/main/docs/research/slides-on-calls-and-read-alone.md) gives the sources for these defaults and identifies gaps in the evidence.

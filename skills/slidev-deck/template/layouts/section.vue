@@ -27,6 +27,7 @@ const { current, number } = useSections()
 
 <style scoped>
 .slidev-layout.section {
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
@@ -56,7 +57,7 @@ const { current, number } = useSections()
   text-wrap: balance;
 }
 
-.section__lead :slotted(*) {
+.section__lead :slotted(p) {
   margin: 0.75em 0 0;
 }
 

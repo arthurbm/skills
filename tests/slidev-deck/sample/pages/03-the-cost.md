@@ -9,13 +9,15 @@ Last section. 10 seconds.
 -->
 
 ---
+source: lookup.py and Knuth, vol. 3, §6.2.1
+---
 
-# A hash table buys its flat lookup with order and spare room
+# Our table trades space and sorted order for speed
 
 <Compare
   :options="['List', 'Sorted list', 'Hash table']"
   :rows="[
-    ['Finding one name in a million', 'up to a million', 'about 20', 'about 2'],
+    ['Missing ID, a million keys', 'a million', 'about 20', '2 in our run'],
     ['Names kept in order', 'no', 'yes', 'no'],
     ['Empty slots it keeps', 'none', 'none', 'half or more'],
   ]"
@@ -23,7 +25,7 @@ Last section. 10 seconds.
 />
 
 <!--
-Read across the last column: fast, unordered, half empty. 45 seconds.
+Read across the last column: fast, unordered, half empty. 30 seconds.
 -->
 
 ---
@@ -39,39 +41,38 @@ source: Cormen et al., Introduction to Algorithms, 3rd ed., §11.2 and §11.4
 ]" />
 
 <!--
-Three rules, one at a time; the last is the one the rest of the section follows.
+Three ways to handle collisions.
 
 [click] Double hashing.
 
-[click] Linear probing: this is what the next slides cost out.
+[click] Linear probing walks in order. Compare it later with a random probe order.
 
 45 seconds.
 -->
 
 ---
-source: Knuth, The Art of Computer Programming, vol. 3, §6.4
+source: CompHist, Data Structures
 ---
 
-# Hashing was in use for ten years before anyone worked out its cost
+# Hashing went from an internal memo to print in three years
 
 <Timeline :events="[
-  { when: '1953', what: 'Luhn chains the keys that share a slot' },
-  { when: '1954', what: 'Amdahl and colleagues probe on to the next free slot' },
-  { when: '1956', what: 'Dumey describes the idea in print' },
-  { when: '1963', what: 'Knuth works out what probing costs' },
+  { when: '1953', what: 'Luhn describes chaining in an IBM memo' },
+  { when: '1956', what: 'Dumey publishes a hashing method' },
+  { when: '1957', what: 'Peterson names open addressing' },
 ]" />
 
 <!--
-Ten years of use before the analysis: that analysis is the next slide. 40 seconds.
+Open addressing keeps keys in the table and probes other slots on a collision. 40 seconds.
 -->
 
 ---
 source: Cormen et al., Introduction to Algorithms, 3rd ed., §11.4
 ---
 
-# The load factor alone sets the cost of a lookup
+# With uniform hashing, load bounds the average miss cost
 
-With $n$ keys in $m$ slots, the load factor is $\alpha = n/m$. A search for a missing key then takes at most
+With $n$ keys in $m$ slots, the load factor is $\alpha = n/m$. Uniform hashing gives each key a random permutation of the slots. For $\alpha < 1$, a miss takes at most
 
 $$
 \frac{1}{1 - \alpha}
@@ -80,7 +81,7 @@ $$
 probes on average.
 
 <!--
-The formula is the whole argument: cost depends on alpha, not on n. 60 seconds.
+Every order is equally likely. Linear probing checks consecutive slots, so this bound does not apply to it. 60 seconds.
 -->
 
 ---
@@ -88,7 +89,7 @@ clicks: 1
 source: Cormen et al., Introduction to Algorithms, 3rd ed., §11.4
 ---
 
-# At nine tenths full, the bound comes to ten probes
+# At 90% load, uniform hashing bounds the mean at ten probes
 
 <Flip :step="$clicks" class="bound">
 <div data-flip class="bound__general">
@@ -140,7 +141,7 @@ $$
 </style>
 
 <!--
-The bound for any table, then for this one.
+The upper bound on the mean for a miss under uniform hashing.
 
 [click] Put in nine tenths: ten probes.
 
@@ -150,11 +151,11 @@ The bound for any table, then for this one.
 ---
 layout: figure
 image: images/probes-curve.svg
-alt: Probes for a missing key against the load factor, flat until half full and steep past three quarters
+alt: Upper bound on mean probes for a miss with uniform hashing, rising from two at half load to ten at 90%
 source: Cormen et al., Introduction to Algorithms, 3rd ed., §11.4
 ---
 
-Probes for a missing key, 1 / (1 − α): flat until the table is half full, steep past three quarters.
+Uniform hashing gives this upper bound on mean probes for a missing key.
 
 <!--
 Let the curve land before the numbers. 30 seconds.
@@ -164,16 +165,16 @@ Let the curve land before the numbers. 30 seconds.
 source: Cormen et al., Introduction to Algorithms, 3rd ed., §11.4
 ---
 
-# Past three quarters full, each lookup gets expensive fast
+# The bound for uniform hashing rises steeply past 75%
 
-| Load factor $\alpha$ | Probes for a missing key |
+| Load factor $\alpha$ | Upper bound on mean probes for a miss |
 |---|---|
-| 0.25 | 1.3 |
+| 0.25 | $4/3$ |
 | 0.5 | 2 |
 | 0.75 | 4 |
 | 0.9 | **10** |
 
-Filling the last 15 % of the table more than doubles the cost of a lookup.
+From 75% to 90% load, the bound rises from four to ten probes.
 
 <!--
 Read the last row aloud: ten probes. That is why tables grow early. 45 seconds.
@@ -184,7 +185,7 @@ clicks: 2
 source: Cormen et al., Introduction to Algorithms, 3rd ed., §11.4
 ---
 
-# Filling the table from half to nine tenths multiplies the probes by five
+# The uniform hashing bound grows fivefold from 50% to 90%
 
 <div class="fill">
   <p>Load factor <strong><NumberRoll :step="$clicks" :values="[0.5, 0.75, 0.9]" /></strong></p>
@@ -206,7 +207,7 @@ source: Cormen et al., Introduction to Algorithms, 3rd ed., §11.4
 </style>
 
 <!--
-Fill the table one click at a time and read both numbers: the load goes up by less than half, the probes go up fivefold.
+Load rises by 40 percentage points, or 80%. The bound rises fivefold.
 
 [click] Three quarters full: four probes.
 
@@ -217,7 +218,7 @@ Fill the table one click at a time and read both numbers: the load goes up by le
 
 ---
 clicks: 3
-source: Knuth, The Art of Computer Programming, vol. 3, §6.4
+source: Cormen et al., Introduction to Algorithms, §11.2
 ---
 
 # Chaining keeps every key that lands in a slot on a list hanging from it
@@ -294,9 +295,10 @@ Three keys hash to slot 3. Chaining gives the slot a list, and each key that lan
 
 ---
 clicks: 3
+source: Cormen et al., Introduction to Algorithms, §11.4
 ---
 
-# A collision sends the key on to the next free slot
+# Linear probing takes the next free slot after a collision
 
 <StepFigure :step="$clicks" :stages="['grace hashes to 3', '3 holds ada', '4 holds alan', '5 is free: grace']" />
 
@@ -314,10 +316,10 @@ Walk grace along the table, one slot per click.
 
 ---
 clicks: 3
-source: Cormen et al., Introduction to Algorithms, 3rd ed., §11.4
+source: Princeton COS 226, Hash Tables, linear probing
 ---
 
-# Probing piles keys into runs, and a key that lands in a run walks to its end
+# Linear probing can make long runs even at half load
 
 <Zoom :step="$clicks" :width="868" :height="320" :regions="[[60, 110, 448, 165], [436, 110, 448, 165], [0, 0, 868, 320]]" label="A sixteen-slot table with a run of six keys in slots 2 to 7 and two keys alone in slots 10 and 13">
   <g class="runs">
@@ -337,7 +339,7 @@ source: Cormen et al., Introduction to Algorithms, 3rd ed., §11.4
     </g>
     <path class="stroke accent" d="M136 226 V234 H432 V226" />
     <text class="note" x="134" y="262">land at 2, walk to 8</text>
-    <text class="note" x="534" y="262">land alone, stop at once</text>
+    <text class="note" x="534" y="262">one key, then a gap</text>
   </g>
 </Zoom>
 
@@ -374,17 +376,19 @@ source: Cormen et al., Introduction to Algorithms, 3rd ed., §11.4
 </style>
 
 <!--
-From afar the table is half empty. Up close, the keys sit together.
+For linear probing with random starts a half-full table averages about 2.5 probes per miss. Runs explain the difference.
 
 [click] Six keys in a row: a new key that lands anywhere in it walks to slot 8, and makes the run longer.
 
-[click] Over here the keys are alone: a key that lands here stops at once.
+[click] A miss starting on an isolated key stops one slot later.
 
 [click] Back out: the same table, one run long and costly, the rest cheap.
 
 60 seconds.
 -->
 
+---
+source: Cormen et al., Introduction to Algorithms, §11.4
 ---
 
 # Each probe steps to the next slot until it finds the key or a gap
@@ -398,7 +402,7 @@ From afar the table is half empty. Up close, the keys sit together.
 
 ```py {1|2|3-4|5}
 def find(table, key):
-    i = slot(key, len(table))
+    i = hash(key) % len(table)
     while table[i] is not None and table[i] != key:
         i = (i + 1) % len(table)
     return table[i]
@@ -407,7 +411,15 @@ def find(table, key):
 </CodeWalk>
 
 <!--
-One click per line group: the start slot, the walk, the answer. 60 seconds.
+A table with at least one gap and no deletions.
+
+[click] Compute the start slot.
+
+[click] Walk past other keys and wrap at the end.
+
+[click] Return the key or None.
+
+50 seconds.
 -->
 
 ---
@@ -446,6 +458,7 @@ The formula from the textbook, and the same lookup written to follow it.
 
 ---
 clicks: 3
+source: Cormen et al., Introduction to Algorithms, §11.4
 ---
 
 # A lookup for a missing key walks on until it meets an empty slot
@@ -523,12 +536,14 @@ kim was never stored, and hashes to slot 3. Follow the lookup.
 -->
 
 ---
+source: Cormen et al., Introduction to Algorithms, Theorem 11.6
+---
 
-# Growing the table before it fills keeps every lookup short
+# Growing early keeps the average miss cost low under uniform hashing
 
 <div class="window">
-  <p>A table kept under half full needs about two probes for a missing key.</p>
-  <p v-click class="rise">Doubling it when it passes half full keeps it there.</p>
+  <p>At half load, a miss averages at most two probes.</p>
+  <p v-click class="rise">Double the capacity and reinsert the keys to lower the load.</p>
 </div>
 
 <style>
@@ -545,18 +560,23 @@ kim was never stored, and hashes to slot 3. Follow the lookup.
 </style>
 
 <!--
-The second line rises into place at the click. 40 seconds.
+Ask how to keep the load low as keys arrive.
+
+[click] Double the capacity and reinsert the keys.
+
+30 seconds.
 -->
 
 ---
 layout: takeaways
+source: Cormen et al., Introduction to Algorithms, §11.4
 ---
 
-# A hash table finds a key in the same time at any size, while it stays half empty
+# Spare slots and well-spread probes keep searches short
 
-1. The key computes its own slot, so nothing is searched.
-2. The cost of a lookup follows the load factor, not the number of keys.
-3. Grow the table before it is half full.
+1. The hash chooses where the search starts.
+2. Collisions can force more probes.
+3. Grow early to leave gaps.
 
 ::link::
 

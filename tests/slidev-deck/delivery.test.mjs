@@ -8,7 +8,7 @@ import { join, relative } from 'node:path'
 import { after, before, test } from 'node:test'
 import { inflateSync } from 'node:zlib'
 
-import { assemble, install, listFiles, loadSlides, removeDir, sampleDir, sh, tempDir, templateDir } from './support.mjs'
+import { assemble, install, installedDeck, listFiles, loadSlides, removeDir, sampleDir, sh, tempDir } from './support.mjs'
 
 // Where the template's export script writes the backup PDF.
 const BACKUP_PDF = 'exports/presentation.pdf'
@@ -21,7 +21,7 @@ let dir
 let tools
 
 before(async () => {
-  dir = await assemble(templateDir, sampleDir)
+  dir = await assemble(join(await installedDeck(), 'template'), sampleDir)
   tools = await tempDir('tools')
   await Promise.all([
     install(dir),
@@ -59,6 +59,8 @@ test('the hosting example uploads what the build needs and keeps review material
   await access(join(dir, BACKUP_PDF))
   await sh('pnpm', ['exec', 'slidev', 'export'], dir)
   await access(join(dir, 'slides-export.pdf'))
+  await mkdir(join(dir, 'sources'), { recursive: true })
+  await writeFile(join(dir, 'sources/chapter.md'), 'private source material')
   await mkdir(join(dir, 'review'), { recursive: true })
   await writeFile(join(dir, 'review/slide-01.png'), 'a screenshot')
   await writeFile(join(dir, 'review/fact-check.md'), '# Fact check')
@@ -73,7 +75,7 @@ test('the hosting example uploads what the build needs and keeps review material
   }
   for (const path of upload) {
     assert.ok(!path.endsWith('.pdf'), `${path} is uploaded`)
-    assert.ok(!/^(review|exports|dist|node_modules)\//.test(path), `${path} is uploaded`)
+    assert.ok(!/^(review|sources|exports|dist|node_modules)\//.test(path), `${path} is uploaded`)
   }
   assert.ok(!upload.includes('PRESENTATION.md'), 'PRESENTATION.md is uploaded')
 })

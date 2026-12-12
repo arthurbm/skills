@@ -6,12 +6,8 @@
   columns stay aligned.
 
   <Terminal
-    command="python3 lookup.py"
-    :output="[
-      '    names        list',
-      '    1,000     12.0 µs',
-    ]"
-    recorded="Recorded on the presenter's laptop, 1 December"
+    command="python3 -c 'print(17 % 8)'"
+    :output="['1']"
   />
 
   Give `output` as one string per line, each in single quotes, so Markdown
@@ -24,10 +20,11 @@
   sets: --slidev-code-background, --slidev-code-foreground,
   --slidev-code-font-family. Optional CSS variables: --terminal-size
   (18 px by default, the label floor), --terminal-background,
-  --terminal-color, --terminal-caption-size.
+  --terminal-color, --terminal-caption-size, --terminal-caption-opacity.
 -->
 <script setup>
 defineProps({
+  ariaName: { type: String, default: 'Terminal' },
   command: { type: String, required: true },
   output: { type: [Array, String], default: () => [] },
   prompt: { type: String, default: '$' },
@@ -36,7 +33,7 @@ defineProps({
 </script>
 
 <template>
-  <figure class="terminal" aria-label="Terminal">
+  <figure class="terminal" :aria-label="ariaName">
     <pre class="terminal__screen"><span class="terminal__line terminal__command" data-line>{{ prompt }} {{ command }}</span><span
       v-for="(line, i) in (Array.isArray(output) ? output : output.split('\n'))"
       :key="i"
@@ -85,6 +82,6 @@ defineProps({
   margin: 8px 0 0;
   font-size: var(--terminal-caption-size, 18px);
   line-height: 1.3;
-  opacity: 0.75;
+  opacity: var(--terminal-caption-opacity, 0.75);
 }
 </style>

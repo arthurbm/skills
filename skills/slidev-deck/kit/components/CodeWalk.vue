@@ -10,8 +10,8 @@
   ]">
 
   ```py {1|2}
-  def find(table, key):
-      i = slot(key, len(table))
+  def slot(table, key):
+      return key % len(table)
   ```
 
   </CodeWalk>
@@ -36,41 +36,30 @@ import { useSlideContext } from '@slidev/client'
 import { computed, defineComponent, onMounted, shallowRef } from 'vue'
 
 const props = defineProps({
+  ariaName: { type: String, default: 'Explanation' },
   steps: { type: Array, required: true },
 })
 
-// The code block registers its clicks with the slide when it mounts; so does
-// every other click on the slide, in the slide's order. `Start` mounts just
-// before the block, so the clicks counted when it mounts are those before the
-// block, and the ones counted when the walk mounts include the block's own.
-// The block shows its first range until the click after `before`, then one
-// range per click: the explanation follows the same count. Until the slide
-// has mounted the first explanation shows; with no click context, the last.
+// Slidev registers the last click of each block even when an absolute
+// placement contributes nothing to the relative click count. Capture the
+// registration between the start of our slot and the end of its mount.
 const { $clicksContext: clicks, $clicks } = useSlideContext()
-let before = null
+let earlier
 const Start = defineComponent({
   setup() {
-    onMounted(() => { before = clicks?.currentOffset ?? null })
+    onMounted(() => { earlier = new Set(clicks?.maxMap.keys()) })
     return () => null
   },
 })
-const span = shallowRef()
+const end = shallowRef()
 onMounted(() => {
-  if (!clicks || before === null) {
-    span.value = null
-    return
-  }
-  const size = clicks.currentOffset - before
-  if (size + 1 !== props.steps.length) {
-    console.warn(`[CodeWalk] the code block has ${size + 1} ranges and the walk ${props.steps.length} explanations`)
-  }
-  span.value = { before, size }
+  end.value = [...(clicks?.maxMap ?? [])].find(([id]) => !earlier.has(id))?.[1] ?? null
 })
 const step = computed(() => {
   const last = props.steps.length - 1
-  if (span.value === undefined) return 0
-  if (span.value === null) return last
-  return Math.max(0, Math.min($clicks.value - span.value.before, span.value.size, last))
+  if (end.value === undefined) return 0
+  if (end.value === null) return last
+  return Math.max(0, Math.min(last + $clicks.value - end.value, last))
 })
 </script>
 
@@ -80,12 +69,12 @@ const step = computed(() => {
     <div class="code-walk__code">
       <slot />
     </div>
-    <div class="code-walk__notes" role="group" aria-label="Explanation" aria-live="polite">
+    <div class="code-walk__notes" role="group" :aria-label="ariaName" aria-live="polite">
       <p
         v-for="(text, i) in steps"
         :key="i"
         class="code-walk__note"
-        :class="{ 'is-current': i === step }"
+        :class="{ 'code-walk--current': i === step }"
         :aria-hidden="i === step ? undefined : 'true'"
       >{{ text }}</p>
     </div>
@@ -94,7 +83,7 @@ const step = computed(() => {
 
 <style scoped>
 .code-walk {
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --code-walk-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   display: flex;
   flex-wrap: wrap;
   gap: 24px 32px;
@@ -128,24 +117,24 @@ const step = computed(() => {
   opacity: 0;
   transform: translateY(6px);
   transition:
-    opacity var(--code-walk-duration, 200ms) var(--ease-out),
-    transform var(--code-walk-duration, 200ms) var(--ease-out),
+    opacity var(--code-walk-duration, 200ms) var(--code-walk-ease-out),
+    transform var(--code-walk-duration, 200ms) var(--code-walk-ease-out),
     visibility 0s linear var(--code-walk-duration, 200ms);
 }
 
-.code-walk__note.is-current {
+.code-walk__note.code-walk--current {
   visibility: visible;
   opacity: 1;
   transform: none;
   transition:
-    opacity var(--code-walk-duration, 200ms) var(--ease-out),
-    transform var(--code-walk-duration, 200ms) var(--ease-out),
+    opacity var(--code-walk-duration, 200ms) var(--code-walk-ease-out),
+    transform var(--code-walk-duration, 200ms) var(--code-walk-ease-out),
     visibility 0s;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .code-walk__note,
-  .code-walk__note.is-current {
+  .code-walk__note.code-walk--current {
     transform: none;
   }
 }

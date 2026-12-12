@@ -40,7 +40,7 @@ The minimum craft for motion on a slide. A loaded animation skill adds to it.
 Screen sharing keeps text sharp by dropping frames, so movement can arrive as a few uneven jumps ([SETTINGS.md](SETTINGS.md#on-a-call) has the evidence and how to watch a test call). Treat it as a warning with a test, not a rule:
 
 - Default to click reveals and still states for anything the argument depends on.
-- Keep a movement only after it passes the test: on a real call on the platform the talk will use, step through the moving slides forward and back, and check that the movement reads and the final frame is sharp. When it fails, replace the movement with its two states and a highlight on what changed.
+- Keep a movement only after it passes the test: on a real call on the presenting platform, step through the moving slides forward and back, and check that the movement reads and the final frame is sharp. When it fails, replace the movement with its two states and a highlight on what changed.
 - Record the result in `PRESENTATION.md`.
 
 ## Figures and diagrams

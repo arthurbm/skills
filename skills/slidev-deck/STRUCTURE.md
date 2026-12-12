@@ -17,7 +17,7 @@ A slide takes a layout with `layout:` in its frontmatter. A slide with none is a
 
 ## Structure components
 
-- **The footer** (`slide-bottom.vue`): the section, the slide's `source:` and its number, on every slide but the cover and the section openers, and any slide with `footer: false`. The measurement finds it by its class, `.slide-footer`.
+- **The footer** (`slide-bottom.vue`): the section, the slide's `source:` and its number, on every slide but the cover and the section openers, and any slide with `footer: false`. Put references in `source:` to leave the title free for the claim.
 - **`SectionTrail`**: the trail on a section opener. It reads the sections from the Presentation itself: each slide's `section:`, in the order they first appear, with the current slide's own marked. Adding, renaming or reordering a section in `slides.md` changes every trail; nothing lists the sections by hand.
 - **`Figure`**: an image found while the slides run, so a missing file never breaks the build. `<Figure src="images/cache.png" alt="…" caption="…" />` shows `public/images/cache.png`; while the file is missing, the slide shows a dashed frame saying so and naming the file. Keep images in `public/`; a path next to a section file is not found. The `figure` layout uses it for `image:`.
 - **`StepFigure`**: an example of a figure that changes state on each click (a sequence of stages, one revealed per click, the latest marked). Rewrite it for the subject, or delete it when no slide uses it; the pattern is the part to keep ([MOTION.md](MOTION.md#three-rules)). The slide sets `clicks:` in its frontmatter and passes the count in, `<StepFigure :step="$clicks" :stages="[…]" />`; each state is a class, and a CSS transition moves between them, so going back retraces the path.
@@ -28,7 +28,7 @@ Every component and layout the skill ships, the Kit's included, and every one wr
 
 - **Its own style, scoped.** It carries a `<style scoped>` block and uses none of the template's classes. Text written on the slide and passed into a layout is styled with `:slotted()`.
 - **Colour and font from the theme.** Text takes `currentColor` and the inherited font. The one colour every theme defines is Slidev's `--slidev-theme-primary`, used for marks, rules and bars, not for small text: under some themes it is too light to read.
-- **Sizes in px on the canvas** for anything the floors apply to (18 px for a label), because every theme's canvas is 980 px wide and the floors are measured there; `em` only for spacing that follows the text.
+- **Size text for the agreed floor.** Inherit body type or scale it in `em` so it follows the active theme. For a fixed size such as an 18 px label on a 980 px canvas, scale it with the canvas width. The [measurement](MEASUREMENT.md#floors-and-thresholds) catches both small inherited type and fixed sizes that fall short.
 - **Optional variables for adjustment**, named after the component (`--section-trail-color`) and always read with a fallback, `var(--section-trail-color, currentColor)`. It never reads a Preset's token (`--color-*`, `--font-*`) directly. The template connects the two in `styles/index.css`, where it sets each component's variables from its tokens; a Presentation with another theme sets them, or leaves the fallbacks.
 - **Labels marked.** Text that is a label by role but sits in a list item or paragraph (a trail, a caption) carries `data-measure="label"`, so the measurement holds it to the label floor ([MEASUREMENT.md](MEASUREMENT.md#what-it-reports)).
 

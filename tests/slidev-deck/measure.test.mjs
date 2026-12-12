@@ -15,12 +15,27 @@ const presentations = {}
 before(async () => {
   presentations.sample = await sample('bare')
   presentations.defects = await assemble(templateDir, defectsDir)
-  // The same defects, in a Presentation that sets its own floor and threshold
-  // for large text, low enough that the small print and the pale grey pass.
-  presentations.lowered = await assemble(templateDir, defectsDir)
-  const entry = join(presentations.lowered, 'slides.md')
-  const headmatter = 'measure:\n  floor: 14\n  contrastLarge: 1.5\n'
-  await writeFile(entry, (await readFile(entry, 'utf8')).replace('layout: cover\n', `layout: cover\n${headmatter}`))
+  // At 1225 px the agreed 20 and 16 px floors become 25 and 20 px.
+  presentations.lowered = await assemble(templateDir)
+  await writeFile(join(presentations.lowered, 'slides.md'), `---
+theme: none
+canvasWidth: 1225
+footer: false
+measure:
+  floor: 20
+  labelFloor: 16
+  contrast: 3
+---
+
+<p style="font-size:25px;color:#888">At the adjusted floor and above the chosen contrast.</p>
+<small style="font-size:20px">At the label floor</small>
+
+---
+footer: false
+---
+
+<p style="font-size:24px">Below the adjusted floor</p>
+<small style="font-size:18px">Below the label floor</small>`)
   await Promise.all([presentations.defects, presentations.lowered].map(install))
 })
 
@@ -70,6 +85,10 @@ test('each deliberate defect is flagged once, and nothing else is', async () => 
   assert.ok(expected.length >= 6, 'the defective content declares its defects')
 
   const { code, report } = await measured('defects', 'agent-browser')
+  const offset = slides.find((slide) => slide.frontmatter.clicksStart === 2)
+  assert.ok(offset, 'one slide starts at click 2')
+  const visits = report.states.filter((state) => state.slide === offset.index + 1)
+  assert.deepEqual(visits.map((state) => state.click), [2, 3, 4])
   const found = report.findings.map(({ slide, click, check }) => ({ slide, click, check }))
   assert.deepEqual(found, expected)
   assert.equal(code, 1)
@@ -87,9 +106,8 @@ test('the Playwright browser Slidev exports with gives the same findings as agen
 
 test('a Presentation sets its own floor and thresholds, and the rest keep their defaults', async () => {
   const { report } = await measured('lowered', 'agent-browser')
-  assert.deepEqual(report.config, { floor: 14, labelFloor: 18, contrast: 4.5, contrastLarge: 1.5, footer: '.slide-footer' })
-  const checks = report.findings.map((finding) => finding.check)
-  assert.deepEqual(checks, ['overflow', 'overflow', 'cut-code', 'footer-collision'])
+  assert.deepEqual(report.config, { floor: 20, labelFloor: 16, contrast: 3, footer: '.slide-footer' })
+  assert.deepEqual(report.findings.map(({ slide, check, items }) => [slide, check, items.length]), [[2, 'font-floor', 2]])
 })
 
 test('screenshots are taken only when asked for: one of each slide at its final click', async () => {
@@ -107,4 +125,24 @@ test('screenshots are taken only when asked for: one of each slide at its final 
 
   const elsewhere = (await listFiles(presentations.sample)).filter((path) => path.endsWith('.png') && !/^(node_modules|shots)\//.test(path))
   assert.deepEqual(elsewhere, [], 'no screenshot lands anywhere else in the Presentation')
+})
+
+test('each slide has timed notes and a cue per click within its section budget', async () => {
+  const dir = presentations.sample
+  const { slides } = await loadSlides(dir)
+  const { report } = await measured('sample', 'agent-browser')
+  const context = await readFile(join(dir, 'PRESENTATION.md'), 'utf8')
+  const budget = [...context.matchAll(/^### .*\(([\d.]+) min\)/gm)].map(([, minutes]) => Number(minutes) * 60)
+  const times = new Map()
+  const missing = []
+  for (const { index, note, frontmatter } of slides) {
+    const seconds = Number(/(\d+) seconds\./.exec(note)?.[1])
+    assert.ok(seconds > 0, `slide ${index + 1} has a time`)
+    const section = frontmatter.section ?? 'Opening'
+    times.set(section, (times.get(section) ?? 0) + seconds)
+    const clicks = report.states.filter((state) => state.slide === index + 1).length - 1
+    const cues = note.match(/^\[click\]\s+\S/gm)?.length ?? 0
+    if (cues !== clicks) missing.push({ slide: index + 1, clicks, cues })
+  }
+  assert.deepEqual({ seconds: [...times.values()], missing }, { seconds: budget, missing: [] })
 })

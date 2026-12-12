@@ -69,7 +69,7 @@ defect: contrast
 
 # Pale grey text fades on a projector
 
-<p style="color: #bbbbbb">This paragraph is light grey on white.</p>
+<p style="color: #888888">This paragraph is light grey on white.</p>
 
 ---
 defect: cut-code
@@ -90,3 +90,46 @@ defect: footer-collision
 <div style="height: 390px"></div>
 
 This line sits on top of the footer.
+
+---
+defect: font-floor
+---
+
+<div style="font-size:18px">Body copy inside HTML still needs the main floor.</div>
+
+---
+defect: font-floor
+---
+
+<small style="font-size:16px">A label below its own floor</small>
+
+---
+defect: cut-code
+---
+
+<pre style="width:200px;overflow:hidden;transform-origin:0 0;transform:scale(.5);font:40px monospace">123456789012</pre>
+
+---
+
+<pre style="width:200px;overflow:hidden;transform-origin:0 0;transform:scale(2);font:18px monospace">123456789012</pre>
+
+---
+defect: overflow
+---
+
+<div style="position:absolute;inset:0;width:1150px;height:700px;background:red"></div>
+
+---
+defect: overflow
+---
+
+<svg width="1" height="1" style="overflow:visible"><path d="M0 0 L1150 200" stroke="red"/></svg>
+
+---
+clicksStart: 2
+clicks: 4
+defect: font-floor
+defectClick: 3
+---
+
+<p v-if="$clicks === 3" style="font-size:12px">Only the middle state fails.</p>
