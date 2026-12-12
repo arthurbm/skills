@@ -185,3 +185,16 @@
   font-weight: inherit;
   color: var(--color-code-text);
 }
+
+/* Reduced motion, which Slidev does not handle on its own: slide transitions
+   end at once, and a reveal by click fades in place instead of moving. Every
+   step still happens. Components that move check the same preference. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --slidev-transition-duration: 0s;
+  }
+
+  .slidev-vclick-target {
+    transition: opacity 150ms ease-out !important;
+  }
+}

@@ -156,6 +156,78 @@ The first item shows when the slide arrives and the next comes at each click (`a
 
 Pieces that move follow the three rules in [MOTION.md](MOTION.md#three-rules) (forward and back, a still frame that reads alone, reduced motion respected) and add no runtime dependency: CSS, the Web Animations API, and what Slidev bundles.
 
+They are ambitious motion ([MOTION.md](MOTION.md#two-levels)): each goes on a slide the presenter picked, and only where its motion shows what the slide argues. Each entry below says what that is; when it shows nothing the slide needs, the slide changes instantly.
+
+Every piece but `Backdrop` takes the click count as `step` (`:step="$clicks"`), with `clicks:` in the slide's frontmatter set to its last step, the pattern of the template's stepped figure ([STRUCTURE.md](STRUCTURE.md#structure-components)). Its state is worked out from that count, so a click reached forward, backward or directly looks the same, and clicking fast lands where it should. Each one also handles the two cases Slidev leaves alone: in print (the PDF export, which renders each slide at its last click without waiting) and in the overview it takes its final state at once, and under reduced motion every step still happens with nothing moving across the slide. Check both on the Presentation: `node scripts/measure.mjs --reduced-motion` measures every click as a viewer who asked for reduced motion sees it, and the backup PDF shows each piece's slide as the export left it.
+
+A figure drawn inside a piece is the slide's own SVG, styled by the slide: give each colour a fallback (`stroke: var(--color-text, currentColor)`) so it keeps its strokes under another theme. In the editable PowerPoint export it stays a picture, as every SVG does ([DELIVERY.md](DELIVERY.md)).
+
+### `Draw`
+
+**File**: `kit/components/Draw.vue`. **Shape**: a figure the audience should see built, part by part: a structure, then what grows from it.
+
+**What its motion shows**: the order in which the figure is made. Each click draws its strokes along their length, one after another in the order they are written, so the eye follows the pen; going back withdraws them.
+
+```html
+<Draw :step="$clicks">
+  <svg viewBox="0 0 860 300" width="860" height="300" role="img" aria-label="…">
+    <rect x="44" y="14" width="110" height="272" />
+    <path data-draw="1" d="M99 133 H234" />
+    <text data-draw="1" x="300" y="142">bob</text>
+  </svg>
+</Draw>
+```
+
+Mark each element with the click it appears at, `data-draw="1"`; an unmarked element is there from the start. Lines and shapes are drawn along their stroke, anything else (text, a group) fades in at its turn. Draw an arrowhead as its own stroke after its line: a `marker-end` shows before the line reaches it.
+
+### `Travel`
+
+**File**: `kit/components/Travel.vue`. **Shape**: something that moves through a figure stop by stop: a lookup walking a table, a packet crossing a network, a value passing through a pipeline.
+
+**What its motion shows**: the route, not only where it ends. At each click the marker follows the next stretch of a path at the pace of something crossing the slide, and stands still at the stop.
+
+```html
+<Travel :step="$clicks">
+  <svg viewBox="0 0 860 240" width="860" height="240" role="img" aria-label="…">
+    <path data-travel-path d="M386 82 C 410 32, 458 32, 482 82 C 506 32, 554 32, 578 82" />
+    <g data-travel-marker><circle r="10" /></g>
+  </svg>
+</Travel>
+```
+
+Each command of the path after its first `M` is one stretch, so click k stands the marker at the end of the k-th command. Draw the marker around the point (0, 0), in the path's coordinates. The path's own style decides whether the route shows (`stroke: none` keeps it hidden).
+
+### `Zoom`
+
+**File**: `kit/components/Zoom.vue`. **Shape**: a figure too large or too dense to read at once: the overview first, then the region that carries the point, then across to the region it is compared with.
+
+**What its motion shows**: where a detail sits in the whole, and the way from one detail to the next. The view moves rather than cuts, so the audience keeps its bearings.
+
+```html
+<Zoom :step="$clicks" :width="868" :height="320" :regions="[[60, 110, 448, 165], [436, 110, 448, 165]]" label="…">
+  <rect x="34" y="130" width="800" height="56" />
+  <text x="159" y="164">ada</text>
+</Zoom>
+```
+
+Write the figure's elements inside the piece in the coordinates of a `width` by `height` canvas; the piece draws the SVG around them. Step 0 shows the whole figure, step k fills the view with region k, `[x, y, width, height]`. The last step is what the PDF and a late glance see, so when the point is the comparison, end on a region that holds both parts, or on the whole figure again (`[0, 0, width, height]`). A text the view would cut is hidden while the view is there, so draw each region to hold whole the labels that matter in it. Text that reads in the whole figure reads closer in: set it at the floors there.
+
+### `NumberRoll`
+
+**File**: `kit/components/NumberRoll.vue`. **Shape**: a value that changes between clicks and whose change is the point: a cost climbing as a table fills, a count falling as a method improves.
+
+**What its motion shows**: the size and direction of the change. The number counts from its old value to its new one, so a jump from 4 to 10 reads as larger than one from 2 to 4.
+
+`<NumberRoll :step="$clicks" :values="[2, 4, 10]" />`, inside a sentence or set large on its own. The value is plain text in the slide's font, with figures of equal width and room kept for the widest value, so nothing beside it shifts while it counts; it stays text in every export. Two numbers on the same click (a load factor and the probes it costs) count together, as one change. A single number with no change to show is Slidev's `fact` layout.
+
+### `Backdrop`
+
+**File**: `kit/components/Backdrop.vue`. **Shape**: the cover and the section openers, and nothing else.
+
+**What its motion shows**: nothing to read. It is the one decorative piece: faint lines, laid out from a seed, drifting slowly behind the title while the opening slides are up, which is when the room is still settling. On a slide that makes a point, motion that means nothing competes with the point.
+
+`<Backdrop />` anywhere on the slide; it sits behind everything, over the whole slide. `:seed` changes the layout of the lines, the same every time it renders, so give each section opener its own. It runs only while its slide is shown, and rests in print and under reduced motion. Its lines take Slidev's primary colour at low opacity; the measurement takes the slide's background, not the lines, as what text sits on, so look at the title over it on the screen it will be shown on, and lower `--backdrop-opacity` when it competes.
+
 ## What Slidev already provides
 
 The Kit adds nothing Slidev already does. Before reaching for a piece, or writing one, check this list; Slidev's bundled reference (`node_modules/@slidev/cli/skills/slidev/`) has the syntax.
@@ -175,3 +247,4 @@ A piece written for one Presentation can join the Kit once a second Presentation
 - **Class names of its own**, prefixed by the piece (`agenda__item`, `compare__value`). Slidev runs UnoCSS, which turns a class that is also a utility name into a style: a piece with a `class="outline"` draws a black frame around itself.
 - **No import from the template or another piece.** It is copied alone; repeat the few lines it needs (the Outline repeats the section-reading lines of the template's `SectionTrail`).
 - **A header comment** that says the shape it is for, shows it in use, lists its props and its optional CSS variables, and names any package it imports on a `Needs:` line.
+- **A `Motion:` line** in that header, when it moves, saying what its motion shows. The Kit's own checks read it to put the piece through the motion checks (forward and back, reduced motion, print), and the piece goes under Motion pieces above.

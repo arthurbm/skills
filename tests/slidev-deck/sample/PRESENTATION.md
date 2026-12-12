@@ -5,10 +5,10 @@
 - **Setting**: In a room, not yet known: a classroom with a projector.
 - **Audience**: Second-year computing students who know lists and sorting and have not met hashing. Nobody is asked to answer aloud.
 - **Thesis**: A hash table answers "is this key here?" in about the same time whether it holds a hundred keys or a million.
-- **Duration**: 15.5 min of slides, then questions with the takeaways left up; no date, this is the skill's sample.
+- **Duration**: 18.5 min of slides, then questions with the takeaways left up; no date, this is the skill's sample.
 - **Confidence in the subject**: Sure of the material.
 - **Speaker notes**: Short prompts, with the time of each slide.
-- **Animation level**: Essential.
+- **Animation level**: Essential, and ambitious on five slides, each picked to exercise one of the Kit's motion pieces: the cover's drifting backdrop, the probes rolling as the table fills, the chain drawn key by key, the zoom into a run of keys, and the lookup walking to an empty slot.
 - **Math notation**: KaTeX, for the load factor and the bound on probes; the hash itself is code, shown as code.
 - **Control on the day**: Keyboard at the laptop.
 - **Public notes**: Yes; the notes are written to be read with the sample.
@@ -27,7 +27,7 @@ Arc: the cost the audience already pays, the idea that removes it, the cost that
 
 ### Opening (0.5 min)
 
-1. Cover: How a hash table finds a key
+1. Cover: How a hash table finds a key (Backdrop)
 
 ### 1. The problem (3 min)
 
@@ -46,7 +46,7 @@ Arc: the cost the audience already pays, the idea that removes it, the cost that
 5. Timed on a laptop, the list slows a thousandfold and the hash table not at all (live demo, with its saved output as the backup, Terminal)
 6. Lookup cost stays flat as the table grows
 
-### 3. The cost (7 min)
+### 3. The cost (10 min)
 
 1. Section opener: What a hash table pays for its speed, and how to keep it low
 2. A hash table buys its flat lookup with order and spare room (Compare)
@@ -55,10 +55,14 @@ Arc: the cost the audience already pays, the idea that removes it, the cost that
 5. The load factor alone sets the cost of a lookup
 6. Full figure: the cost curve, flat until half full and steep past three quarters
 7. Past three quarters full, each lookup gets expensive fast
-8. A collision sends the key on to the next free slot
-9. Each probe steps to the next slot until it finds the key or a gap (the explanation beside the code follows the highlight, CodeWalk)
-10. Growing the table before it fills keeps every lookup short
-11. Takeaways, left up for questions, with a link to further reading (QrLink)
+8. Filling the table from half to nine tenths multiplies the probes by five (NumberRoll)
+9. Chaining keeps every key that lands in a slot on a list hanging from it (Draw)
+10. A collision sends the key on to the next free slot
+11. Probing piles keys into runs, and a key that lands in a run walks to its end (Zoom)
+12. Each probe steps to the next slot until it finds the key or a gap (the explanation beside the code follows the highlight, CodeWalk)
+13. A lookup for a missing key walks on until it meets an empty slot (Travel)
+14. Growing the table before it fills keeps every lookup short
+15. Takeaways, left up for questions, with a link to further reading (QrLink)
 
 Cut first if time runs short: the slide on sorting in section 1.
 

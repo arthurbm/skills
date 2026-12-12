@@ -54,7 +54,8 @@ export async function settle({ slide, click, timeout }) {
 }
 
 // What the Presentation says about itself: slide count, canvas, router mode,
-// and the `measure:` settings from the headmatter of slides.md.
+// the `measure:` settings from the headmatter of slides.md, and whether the
+// page was asked for reduced motion.
 export function describe() {
   const { nav, configs } = window.__slidev__
   return {
@@ -63,6 +64,7 @@ export function describe() {
     aspectRatio: configs.aspectRatio,
     routerMode: configs.routerMode,
     measure: nav.slides[0]?.meta?.slide?.frontmatter?.measure ?? {},
+    reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   }
 }
 
