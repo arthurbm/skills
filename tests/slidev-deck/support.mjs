@@ -237,6 +237,10 @@ export async function useTheme(dir, name) {
 // for the slide on screen to stop moving, with the same function the
 // measurement uses. `close()` stops the browser and the server.
 export async function openSlides(dir) {
+  // Include the Kit's imports in Vite's initial scan. Otherwise Slidev's lazy
+  // loading can discover a new dependency mid-click and reload every tab.
+  const config = { optimizeDeps: { entries: ['components/*.vue', 'layouts/*.vue'] } }
+  await writeFile(join(dir, 'vite.config.mjs'), `export default ${JSON.stringify(config)}\n`, { flag: 'wx' })
   const port = await freePort()
   const server = spawn(join(dir, 'node_modules/.bin/slidev'), ['--port', String(port), '--open', 'false'], {
     cwd: dir, detached: true, stdio: ['ignore', 'pipe', 'pipe'],
@@ -266,12 +270,8 @@ export async function openSlides(dir) {
   const browser = await chromium.launch()
   const page = await browser.newPage({ viewport: { width: 980, height: 552 }, colorScheme: 'light' })
 
-  // The dev server may reload the page, several times over a few seconds,
-  // while it optimises dependencies (a package a Kit piece imports, met for
-  // the first time), which ends an evaluation or a navigation with an error.
-  // Each is tried again, from the slide's address, after a pause and for up
-  // to a minute and a half: a fixed number of immediate retries can all be
-  // spent inside one burst of reloads.
+  // Retry a navigation interrupted by a dev-server reload. A reload after
+  // settling would still lose the next observation, hence the scan above.
   const open = (slide, click) => page.goto(`${url}/${slide}?clicks=${click}`).catch(() => {})
   async function settled(slide, click) {
     const deadline = Date.now() + 90_000
@@ -287,8 +287,8 @@ export async function openSlides(dir) {
   return {
     url,
     page,
-    // The slide on screen, as a Playwright locator.
-    slide: () => page.locator('.slidev-page-active'),
+    // Slidev can mount the footer before it mounts the slide itself.
+    slide: () => page.locator('.slidev-page-active:has(.slidev-layout)'),
     settled,
     async show(slide, click = 0) {
       await open(slide, click)
