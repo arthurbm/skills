@@ -1,0 +1,11 @@
+{
+  "name": "arthurbm-skills",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node tests/check.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

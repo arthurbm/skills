@@ -1,0 +1,2 @@
+# The check runner has no dependencies. Only the temporary projects need installs.
+verifyDepsBeforeRun: false
