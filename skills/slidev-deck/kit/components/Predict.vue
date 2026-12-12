@@ -5,8 +5,8 @@
   is remembered with its correction.
 
   <Predict
-    question="And a hash table of a million names, against one of a thousand?"
-    answer="No longer: 0.06 µs a lookup at a thousand, 0.05 µs at a million."
+    question="Which slot does key 17 start in with eight slots and modulo hashing?"
+    answer="Slot 1. Dividing 17 by 8 leaves 1."
   />
 
   The answer takes one click, counted in the slide's order like a `v-click`;
@@ -49,13 +49,13 @@ const revealed = computed(() => info.value === null || Boolean(info.value?.isAct
 <template>
   <div class="predict" role="group" :aria-label="ariaName">
     <p class="predict__question">{{ question }}</p>
-    <p class="predict__answer" :class="{ 'is-revealed': revealed }" :aria-hidden="revealed ? undefined : 'true'">{{ answer }}</p>
+    <p class="predict__answer" :class="{ 'predict--revealed': revealed }" :aria-hidden="revealed ? undefined : 'true'">{{ answer }}</p>
   </div>
 </template>
 
 <style scoped>
 .predict {
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --predict-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   margin: 1.25em 0 0;
   font-size: var(--predict-size, 1.15em);
 }
@@ -76,24 +76,24 @@ const revealed = computed(() => info.value === null || Boolean(info.value?.isAct
   opacity: 0;
   transform: translateY(8px);
   transition:
-    opacity var(--predict-duration, 250ms) var(--ease-out),
-    transform var(--predict-duration, 250ms) var(--ease-out),
+    opacity var(--predict-duration, 250ms) var(--predict-ease-out),
+    transform var(--predict-duration, 250ms) var(--predict-ease-out),
     visibility 0s linear var(--predict-duration, 250ms);
 }
 
-.predict__answer.is-revealed {
+.predict__answer.predict--revealed {
   visibility: visible;
   opacity: 1;
   transform: none;
   transition:
-    opacity var(--predict-duration, 250ms) var(--ease-out),
-    transform var(--predict-duration, 250ms) var(--ease-out),
+    opacity var(--predict-duration, 250ms) var(--predict-ease-out),
+    transform var(--predict-duration, 250ms) var(--predict-ease-out),
     visibility 0s;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .predict__answer,
-  .predict__answer.is-revealed {
+  .predict__answer.predict--revealed {
     transform: none;
   }
 }

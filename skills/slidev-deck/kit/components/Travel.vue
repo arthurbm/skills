@@ -26,7 +26,7 @@
   count, so it lands on the same point whether the click is reached forward,
   backward or directly; a click taken mid-move sets off from where the
   marker is. In
-  print, under reduced motion and outside the slideshow it stands at its stop
+  print, under reduced motion and outside play mode it stands at its stop
   at once.
 
   Optional CSS variables: --travel-duration (1000ms, the time one stretch
@@ -43,7 +43,7 @@ const props = defineProps({
 const { $renderContext } = useSlideContext()
 const { isPrintMode } = useNav()
 
-// Motion only where someone watches it happen: in the slideshow and the
+// Motion only where someone watches it happen: in play mode and the
 // presenter, never in print, in the overview, or under reduced motion.
 function still() {
   return isPrintMode.value

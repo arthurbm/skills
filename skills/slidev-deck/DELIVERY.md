@@ -40,7 +40,7 @@ These rules hold for any host:
 
 1. **What leaves is the built site.** The host serves `dist/`, and nothing else in the project reaches it: source extracts in `sources/`, review material in `review/` (screenshots, measurement reports, the fact check, the rehearsal guide), the PDFs in `exports/` (the notes PDF holds every note), and `PRESENTATION.md`. Whatever is uploaded can be read by whoever reaches the deployment. With a command that uploads a folder, give it `dist/`; with a host that builds from the project, an ignore file keeps the rest out.
 2. **Deep links reach a slide.** The slide number is in the path, so reloading `/12` must not give a 404. `slidev build` writes `_redirects` (read by Netlify and Cloudflare Pages) and `404.html` (GitHub Pages); any other host needs a rewrite of every path to `index.html`, or a build with `--router-mode hash`.
-3. **A site under a path** (`example.com/talks/name/`) is built with `--base /talks/name/`.
+3. **A site under a path** (`example.com/slides/name/`) is built with `--base /slides/name/`.
 4. **Open the published site on another device before the day**: the cover, a deep link, a slide with a figure, and the fonts.
 
 The template carries one worked example, for Vercel: `vercel.json` builds on the host, serves `dist/` with the rewrite of rule 2, and skips Playwright’s browser download for a site-only build. For a download button, set `download: https://example.org/public.pdf` to a separately published PDF. Setting `download: true` generates the PDF during the build and needs Chromium on the host. `.vercelignore` keeps the private files out of the upload. Deploy with `vercel deploy` from the project folder. For another host, delete both files and follow the four rules with that host's own configuration.
@@ -56,4 +56,4 @@ The template carries one worked example, for Vercel: `vercel.json` builds on the
 Offer these when the slides are done. Run each only when the presenter says yes.
 
 - **A fact check**, when the content is technical. An agent that has not seen the work reads the slides and the notes against the sources in `PRESENTATION.md` and checks every claim, number, piece of code and citation. Its report goes to `review/fact-check.md`, and the presenter decides on each finding. The agent that wrote the slides reads what it meant to write; fresh eyes read what is there.
-- **A rehearsal guide**, in `review/rehearsal.md`: a card per slide with its point and the first sentence to say; the elapsed time each slide should start at; what to cut, in order, if the talk runs late; and the questions the audience is likely to ask, each with a short answer.
+- **A rehearsal guide**, in `review/rehearsal.md`: a card per slide with its point and the first sentence to say; the elapsed time each slide should start at; what to cut, in order, if the Presentation runs late; and the questions the audience is likely to ask, each with a short answer.

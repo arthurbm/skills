@@ -27,7 +27,7 @@ const latest = () => Math.min(props.step, props.stages.length - 1)
       v-for="(stage, i) in stages"
       :key="i"
       class="step-figure__stage"
-      :class="{ 'is-shown': i <= step, 'is-latest': i === latest() }"
+      :class="{ 'step-figure--shown': i <= step, 'step-figure--latest': i === latest() }"
       :aria-hidden="i > step ? 'true' : undefined"
     >
       <svg v-if="i > 0" class="step-figure__arrow" viewBox="0 0 32 16" aria-hidden="true">
@@ -40,7 +40,7 @@ const latest = () => Math.min(props.step, props.stages.length - 1)
 
 <style scoped>
 .step-figure {
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --step-figure-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   display: flex;
   align-items: stretch;
   gap: 12px;
@@ -63,15 +63,15 @@ const latest = () => Math.min(props.step, props.stages.length - 1)
   opacity: 0;
   transform: translateY(8px);
   transition:
-    opacity var(--step-figure-duration, 250ms) var(--ease-out),
-    transform var(--step-figure-duration, 250ms) var(--ease-out);
+    opacity var(--step-figure-duration, 250ms) var(--step-figure-ease-out),
+    transform var(--step-figure-duration, 250ms) var(--step-figure-ease-out);
 }
 
 .step-figure__stage::marker {
   content: none;
 }
 
-.step-figure__stage.is-shown {
+.step-figure__stage.step-figure--shown {
   opacity: 1;
   transform: none;
 }
@@ -96,10 +96,10 @@ const latest = () => Math.min(props.step, props.stages.length - 1)
   align-items: flex-end;
   padding-bottom: 10px;
   border-bottom: 3px solid color-mix(in srgb, currentColor 25%, transparent);
-  transition: border-color var(--step-figure-duration, 250ms) var(--ease-out);
+  transition: border-color var(--step-figure-duration, 250ms) var(--step-figure-ease-out);
 }
 
-.is-latest .step-figure__text {
+.step-figure--latest .step-figure__text {
   border-bottom-color: var(--step-figure-mark, var(--slidev-theme-primary));
 }
 

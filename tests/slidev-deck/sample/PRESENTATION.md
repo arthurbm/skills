@@ -84,4 +84,4 @@ The bare Preset, unchanged: this sample exists to exercise the template, so it k
 
 ## Departures
 
-No element tied to the subject in the Visual direction: the sample is measured under several themes and must stay neutral.
+No element tied to the subject in the Visual direction: the sample is measured under several Presets and an external theme and must stay neutral.

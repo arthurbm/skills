@@ -14,7 +14,7 @@
   (a different seed per section opener keeps them apart); `lines` sets how
   many (18 by default).
 
-  It moves only while its slide is shown in the slideshow or the presenter:
+  It moves only while its slide is shown in play mode or the presenter:
   on a neighbouring slide, in the overview and in the presenter's preview it
   is paused, and in print and under reduced motion every line rests in its
   place. The lines take Slidev's primary colour at low

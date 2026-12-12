@@ -2,7 +2,7 @@
 
 Ready pieces for slide shapes that recur from one Presentation to the next: an agenda, a comparison, a sequence in time, a demo's saved output, a closing slide, a link to take away, a question held back for a guess, code read a few lines at a time, items taking turns in one place. Each lives in this skill's [`kit/`](kit/) folder and enters a Presentation only when one of its slides has that shape, so a Presentation holds only the pieces it uses.
 
-The Kit is an offer, and any slide may ignore it. When a slide's content already has a piece's shape, the piece saves rebuilding it and has already been measured under three themes. When the content has a shape of its own, write the slide by hand: bending an argument to fit a piece costs more than the piece saves. A Presentation that uses no piece at all is a normal Presentation.
+The Kit is an offer, and any slide may ignore it. When a slide's content already has a piece's shape, the piece saves rebuilding it and has already been measured with two Presets and the apple-basic theme. When the content has a shape of its own, write the slide by hand: bending an argument to fit a piece costs more than the piece saves. A Presentation that uses no piece at all is a normal Presentation.
 
 ## Taking a piece
 
@@ -29,17 +29,6 @@ Once copied, the file is the Presentation's own: adapt it to the slide, and dele
 
 **Why**: a comparison is a table. Cards side by side frame each option as a box of equal weight and hide that they are measured on the same rows; a table lines the values up so the eye reads across a criterion and down an option ([HOUSE-RULES.md](HOUSE-RULES.md#slides)). _review + expert, indirect_
 
-```html
-<Compare
-  :options="['List', 'Hash table']"
-  :rows="[
-    ['Finding one name in a million', 'up to a million', 'about 2'],
-    ['Names kept in order', 'yes', 'no'],
-  ]"
-  mark="Hash table"
-/>
-```
-
 Each row is its criterion, then one value per option. `mark` sets one option apart by weight and a bar in the primary colour, never by colour alone. A plain Markdown table serves when no option is argued for.
 
 ### `Timeline`
@@ -56,17 +45,6 @@ Each row is its criterion, then one value per option. `mark` sets one option apa
 
 **Why**: live demos fail on the day (no network, a different machine, a slow build), and a presenter with the output saved carries on instead of apologising; the saved output also lets the audience read what scrolled past. _practice_
 
-```html
-<Terminal
-  command="python3 lookup.py"
-  :output="[
-    '    names        list',
-    '    1,000     12.0 µs',
-  ]"
-  recorded="Saved from a run with Python 3.12, December 2026"
-/>
-```
-
 Paste the real output, one string per line in single quotes, so Markdown cannot strip the leading spaces that align its columns; cut lines from the middle rather than invent any. `recorded` says under the screen when and where it was saved, so the audience knows it is a recording. Colours and font follow Slidev's code variables, which every theme sets. Output wider than the slide is caught by the measurement: cut columns, or split the output across two slides.
 
 ### Takeaways (`layout: takeaways`)
@@ -74,21 +52,6 @@ Paste the real output, one string per line in single quotes, so Markdown cannot 
 **File**: `kit/layouts/takeaways.vue`. **Shape**: the closing slide, the two to four points the audience should keep, left on screen while the questions run.
 
 **Why**: the last slide stays up longer than any other, through the questions, so it earns the Presentation's summary rather than a "Thank you" or "Questions?" that says nothing for those minutes. _expert_
-
-```md
----
-layout: takeaways
----
-
-# A title that states the whole Presentation's point
-
-1. The first thing to keep, as a sentence that stands alone.
-2. The second.
-
-::link::
-
-<QrLink url="https://example.com/slides" />
-```
 
 The points are set larger than body text so they read from the back for as long as the slide is up, and every point is on screen when the slide arrives: anyone may look at it at any time, so nothing waits for a click. What follows `::link::` goes beside the points: where to find the slides, the sources, or the presenter.
 
@@ -106,14 +69,7 @@ The points are set larger than body text so they read from the back for as long 
 
 **Why**: an audience that commits to a guess before a demonstration learns more from it than one that only watches, and a wrong guess is remembered with its correction. _experiment_
 
-```html
-<Predict
-  question="And a hash table of a million names, against one of a thousand?"
-  answer="No longer: 0.06 µs a lookup at a thousand, 0.05 µs at a million."
-/>
-```
-
-The question is on screen when the slide arrives; the answer takes one click, counted in the slide's order like a `v-click` (`at` moves it, as on `v-click`). Until then the answer is hidden from sight and from screen readers, and its room is kept, so nothing moves when it appears. A slide is a prediction only while its answer stays hidden: title the slide with what the audience needs to guess (the setup, or the question itself), and keep the answer out of the title and of anything shown before the click. Leave a few seconds of silence before the click, and say so in the notes. Two or three predictions fit a Presentation; one on every slide turns the talk into a quiz. Before a live demo, put the prediction on the slide before it.
+Keep the answer out of the title and the opening state. Allow a few silent seconds for a guess before the click, and leave a cue in the notes. A prediction works best just before a demo.
 
 ### `CodeWalk`
 
@@ -121,36 +77,15 @@ The question is on screen when the slide arrives; the answer takes one click, co
 
 **Why**: highlighting the lines being spoken about tells the eye where to look in a block it cannot read all at once, and the explanation beside them carries the point for whoever missed the sentence, a viewer on a call, or a reader of the PDF. _meta-analysis, indirect_
 
-````md
-<CodeWalk :steps="[
-  'Takes the table and the key to look for.',
-  'Starts at the slot the key hashes to.',
-]">
-
-```py {1|2}
-def find(table, key):
-    i = slot(key, len(table))
-```
-
-</CodeWalk>
-````
-
-The highlighting is Slidev's own: the ranges in the code block's braces, one per click. Give one explanation per range, in the same order, and leave a blank line after the opening tag and before the closing one so the block is read as Markdown. The walk counts the clicks the block takes inside it, so the explanation follows the highlight forward, back, and wherever the block falls among the slide's other clicks. Write each explanation as a fact about its lines ("Starts at the slot the key hashes to"), short enough to read in the time the lines are lit; what the presenter says around it goes in the notes ([HOUSE-RULES.md](HOUSE-RULES.md#slides)). The code keeps its full width, and the explanation moves under it when less than `--code-walk-width` (10em) is left beside it. A PDF without clicks shows the last range and its explanation.
+Leave blank lines around the code fence so Slidev parses it. Give one short explanation per highlight range, in order. The last range and its explanation appear in the PDF.
 
 ### `Swap`
 
-**File**: `kit/components/Swap.vue`. **Shape**: items that take turns in one place, one per click: alternatives explained one at a time, the states of one thing, examples given in turn.
+**File**: `kit/components/Swap.vue`. **Shape**: items that take turns in one place, one per click.
 
-**Why**: one item on screen keeps the room on the one being spoken about, and a place that keeps its size lets the eye read the change as the content changing, where a place that grows and shrinks moves everything below it. _inference_
+**Why**: Reserving room for the largest item keeps the rest of the slide still as the audience reads each change. _inference_
 
-```html
-<Swap :items="[
-  'Chaining keeps every key that hashes to a slot in a list hung from that slot.',
-  'Linear probing sends the second key on one slot at a time, until it finds a free one.',
-]" />
-```
-
-The first item shows when the slide arrives and the next comes at each click (`at` moves the first change, as on `v-click`). Every item sits in the same grid cell, so the place is as large as the largest item from the start, and the items off screen are hidden from screen readers too. Slidev's `<v-switch>` also shows one slot per click in one place, but its place takes the height of the slot showing; reach for it when the slots are the same size or carry markup that a string cannot. A PDF without clicks shows only the last item, so put last the one the slide's point rests on. When the audience needs the items side by side to compare them, they are a list or a `Compare`, not a Swap.
+Put the takeaway last because a PDF without clicks shows just that item. Choose `Compare` when the audience needs to see the options together.
 
 ## Motion pieces
 
@@ -158,7 +93,7 @@ Pieces that move follow the three rules in [MOTION.md](MOTION.md#three-rules) (f
 
 They are ambitious motion ([MOTION.md](MOTION.md#two-levels)): each goes on a slide the presenter picked, and only where its motion shows what the slide argues. Each entry below says what that is; when it shows nothing the slide needs, the slide changes instantly.
 
-Every piece but `Backdrop` takes the click count as `step` (`:step="$clicks"`), with `clicks:` in the slide's frontmatter set to its last step, the pattern of the template's stepped figure ([STRUCTURE.md](STRUCTURE.md#structure-components)). Its state is worked out from that count, so a click reached forward, backward or directly looks the same, and clicking fast lands where it should. Each one also handles the two cases Slidev leaves alone: in print (the PDF export, which renders each slide at its last click without waiting) and in the overview it takes its final state at once, and under reduced motion every step still happens with nothing moving across the slide. Check both on the Presentation: `node scripts/measure.mjs --reduced-motion` measures every click as a viewer who asked for reduced motion sees it, and the backup PDF shows each piece's slide as the export left it.
+Pass `:step="$clicks"` to each moving piece except Backdrop and declare enough `clicks:` on the slide. A piece reads its state from that count so a direct visit and a return reach the same frame.
 
 A figure drawn inside a piece is the slide's own SVG, styled by the slide: give each colour a fallback (`stroke: var(--color-text, currentColor)`) so it keeps its strokes under another theme. In the editable PowerPoint export it stays a picture, as every SVG does ([DELIVERY.md](DELIVERY.md)).
 
@@ -168,16 +103,6 @@ A figure drawn inside a piece is the slide's own SVG, styled by the slide: give 
 
 **What its motion shows**: the order in which the figure is made. Each click draws its strokes along their length, one after another in the order they are written, so the eye follows the pen; going back withdraws them.
 
-```html
-<Draw :step="$clicks">
-  <svg viewBox="0 0 860 300" width="860" height="300" role="img" aria-label="…">
-    <rect x="44" y="14" width="110" height="272" />
-    <path data-draw="1" d="M99 133 H234" />
-    <text data-draw="1" x="300" y="142">bob</text>
-  </svg>
-</Draw>
-```
-
 Mark each element with the click it appears at, `data-draw="1"`; an unmarked element is there from the start. Lines and shapes are drawn along their stroke, anything else (text, a group) fades in at its turn. Draw an arrowhead as its own stroke after its line: a `marker-end` shows before the line reaches it.
 
 ### `Travel`
@@ -185,15 +110,6 @@ Mark each element with the click it appears at, `data-draw="1"`; an unmarked ele
 **File**: `kit/components/Travel.vue`. **Shape**: something that moves through a figure stop by stop: a lookup walking a table, a packet crossing a network, a value passing through a pipeline.
 
 **What its motion shows**: the route, not only where it ends. At each click the marker follows the next stretch of a path at the pace of something crossing the slide, and stands still at the stop.
-
-```html
-<Travel :step="$clicks">
-  <svg viewBox="0 0 860 240" width="860" height="240" role="img" aria-label="…">
-    <path data-travel-path d="M386 82 C 410 32, 458 32, 482 82 C 506 32, 554 32, 578 82" />
-    <g data-travel-marker><circle r="10" /></g>
-  </svg>
-</Travel>
-```
 
 Each command of the path after its first `M` is one stretch, so click k stands the marker at the end of the k-th command. Draw the marker around the point (0, 0), in the path's coordinates. The path's own style decides whether the route shows (`stroke: none` keeps it hidden).
 
@@ -203,40 +119,13 @@ Each command of the path after its first `M` is one stretch, so click k stands t
 
 **What its motion shows**: which two correspond. At each click one more pair is marked and joined: a stroke under the first, a line drawn from it to the second, a stroke under the second, so the eye travels from one to the other; going back withdraws the link the same way.
 
-```md
-$$
-h(k, i) = (\htmlClass{probe-hash}{h'(k)} + i) \bmod m
-$$
-
-<Connect :step="$clicks" :links="[['.probe-hash', '.line:nth-of-type(2)', 'bottom', 'right']]" />
-```
-
 Each link names its two ends by CSS selector, found on the same slide: a code block's line k is `.line:nth-of-type(k)`, and a term inside a formula is marked in the math with `\htmlClass{name}{…}`, which KaTeX draws only when the Presentation trusts that command, as the template's `setup/katex.ts` does (copy that file into a Presentation not made from the template, and restart the dev server). The optional third and fourth entries pick the side of each end the line meets (`top`, `right`, `bottom`, `left`; by default the sides that face each other). Pick them so no line crosses text: from terms above code, leave each term at the bottom and meet each line at its right end, and order the terms left to right as their lines run top to bottom, so the lines never cross one another. The piece goes anywhere on the slide, draws over it and takes no room.
-
-The ends are measured on the slide as shown and in the canvas's pixels, so the links hold at any window size, in the presenter and its preview, and in the PDF, and they follow their elements when the layout changes between clicks. The marks are drawn in Slidev's primary colour; `--connect-color` changes it.
 
 ### `Flip`
 
 **File**: `kit/components/Flip.vue`. **Shape**: an element that takes a new place or size at a click and stays the same element: a general formula stepping aside for one instance of it, a term leaving a sentence to head a table.
 
 **What its motion shows**: that what is now there is the same thing as before. It moves and grows or shrinks from its old place to its new one, so the audience follows it instead of reading a new slide.
-
-```html
-<Flip :step="$clicks" class="bound">
-<div data-flip class="bound__general">
-
-$$
-\frac{1}{1 - \alpha}
-$$
-
-</div>
-<div data-flip class="bound__instance"> … </div>
-</Flip>
-
-<style>
-.bound[data-step="1"] .bound__general { grid-column: 1; font-size: 32px; }
-</style>
-```
 
 Use `data-flip` on an HTML box that hugs its contents, wrapping an SVG if needed. The browser needs that box to convert the move from screen pixels to slide pixels. The layout holds at step 1 unless `:last` names a later step, so other clicks can follow it. Keep the outer height fixed so content below stays put. A change of content rather than place, one formula rewritten into another, is Slidev's Magic Move for code, or two states and a click for math.
 
@@ -245,13 +134,6 @@ Use `data-flip` on an HTML box that hugs its contents, wrapping an SVG if needed
 **File**: `kit/components/Zoom.vue`. **Shape**: a figure too large or too dense to read at once: the overview first, then the region that carries the point, then across to the region it is compared with.
 
 **What its motion shows**: where a detail sits in the whole, and the way from one detail to the next. The view moves rather than cuts, so the audience keeps its bearings.
-
-```html
-<Zoom :step="$clicks" :width="868" :height="320" :regions="[[60, 110, 448, 165], [436, 110, 448, 165]]" label="…">
-  <rect x="34" y="130" width="800" height="56" />
-  <text x="159" y="164">ada</text>
-</Zoom>
-```
 
 Write the figure's elements inside the piece in the coordinates of a `width` by `height` canvas; the piece draws the SVG around them. Step 0 shows the whole figure, step k fills the view with region k, `[x, y, width, height]`. The last step is what the PDF and a late glance see, so when the point is the comparison, end on a region that holds both parts, or on the whole figure again (`[0, 0, width, height]`). A text the view would cut is hidden while the view is there, so draw each region to hold whole the labels that matter in it. Text that reads in the whole figure reads closer in: set it at the floors there.
 
@@ -285,7 +167,7 @@ The Kit adds nothing Slidev already does. Before reaching for a piece, or writin
 
 ## Writing a new piece
 
-A piece written for one Presentation can join the Kit once a second Presentation needs the same shape. It follows the contract in [STRUCTURE.md](STRUCTURE.md#working-in-any-theme), and three more things:
+A piece written for one Presentation can join the Kit once a second Presentation needs the same shape. It follows the contract in [STRUCTURE.md](STRUCTURE.md#working-in-any-theme), with these additions.
 
 - **Class names of its own**, prefixed by the piece (`agenda__item`, `compare__value`). Slidev runs UnoCSS, which turns a class that is also a utility name into a style: a piece with a `class="outline"` draws a black frame around itself.
 - **No import from the template or another piece.** It is copied alone; repeat the few lines it needs (the Outline repeats the section-reading lines of the template's `SectionTrail`).

@@ -10,8 +10,8 @@
   ]">
 
   ```py {1|2}
-  def find(table, key):
-      i = slot(key, len(table))
+  def slot(table, key):
+      return key % len(table)
   ```
 
   </CodeWalk>
@@ -74,7 +74,7 @@ const step = computed(() => {
         v-for="(text, i) in steps"
         :key="i"
         class="code-walk__note"
-        :class="{ 'is-current': i === step }"
+        :class="{ 'code-walk--current': i === step }"
         :aria-hidden="i === step ? undefined : 'true'"
       >{{ text }}</p>
     </div>
@@ -83,7 +83,7 @@ const step = computed(() => {
 
 <style scoped>
 .code-walk {
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --code-walk-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   display: flex;
   flex-wrap: wrap;
   gap: 24px 32px;
@@ -117,24 +117,24 @@ const step = computed(() => {
   opacity: 0;
   transform: translateY(6px);
   transition:
-    opacity var(--code-walk-duration, 200ms) var(--ease-out),
-    transform var(--code-walk-duration, 200ms) var(--ease-out),
+    opacity var(--code-walk-duration, 200ms) var(--code-walk-ease-out),
+    transform var(--code-walk-duration, 200ms) var(--code-walk-ease-out),
     visibility 0s linear var(--code-walk-duration, 200ms);
 }
 
-.code-walk__note.is-current {
+.code-walk__note.code-walk--current {
   visibility: visible;
   opacity: 1;
   transform: none;
   transition:
-    opacity var(--code-walk-duration, 200ms) var(--ease-out),
-    transform var(--code-walk-duration, 200ms) var(--ease-out),
+    opacity var(--code-walk-duration, 200ms) var(--code-walk-ease-out),
+    transform var(--code-walk-duration, 200ms) var(--code-walk-ease-out),
     visibility 0s;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .code-walk__note,
-  .code-walk__note.is-current {
+  .code-walk__note.code-walk--current {
     transform: none;
   }
 }

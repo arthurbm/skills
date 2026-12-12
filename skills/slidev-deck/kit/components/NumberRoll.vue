@@ -16,7 +16,7 @@
   The value is plain text in the slide's font, with figures of equal width, in
   a box as wide as the widest value, so nothing beside it moves as it counts.
   It counts on a Web Animations clock, so the measurement waits for it, and
-  in print, under reduced motion and outside the slideshow it shows the value
+  in print, under reduced motion and outside play mode it shows the value
   at once.
 
   Optional CSS variables: --number-roll-duration (800ms).
@@ -35,7 +35,7 @@ const props = defineProps({
 const { $renderContext } = useSlideContext()
 const { isPrintMode } = useNav()
 
-// Motion only where someone watches it happen: in the slideshow and the
+// Motion only where someone watches it happen: in play mode and the
 // presenter, never in print, in the overview, or under reduced motion.
 function still() {
   return isPrintMode.value

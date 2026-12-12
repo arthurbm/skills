@@ -5,9 +5,9 @@
   weight and hides that they are measured on the same rows.
 
   <Compare
-    :options="['List', 'Hash table']"
-    :rows="[['Lookup', 'grows with the list', 'flat'], ['Order kept', 'yes', 'no']]"
-    mark="Hash table"
+    :options="['List', 'Set']"
+    :rows="[['Duplicates', 'allowed', 'removed'], ['Indexing', 'yes', 'no']]"
+    mark="Set"
   />
 
   Each row is its criterion followed by one value per option. `mark` names
@@ -36,7 +36,7 @@ defineProps({
           v-for="option in options"
           :key="option"
           class="compare__option"
-          :class="{ 'is-marked': option === mark }"
+          :class="{ 'compare--marked': option === mark }"
           scope="col"
         >{{ option }}</th>
       </tr>
@@ -48,7 +48,7 @@ defineProps({
           v-for="(value, c) in values"
           :key="c"
           class="compare__value"
-          :class="{ 'is-marked': options[c] === mark }"
+          :class="{ 'compare--marked': options[c] === mark }"
         >{{ value }}</td>
       </tr>
     </tbody>
@@ -100,12 +100,12 @@ defineProps({
   font-weight: 400;
 }
 
-.compare thead .compare__option.is-marked {
+.compare thead .compare__option.compare--marked {
   font-weight: 700;
   border-top-color: var(--compare-mark, var(--slidev-theme-primary));
 }
 
-.compare__value.is-marked {
+.compare__value.compare--marked {
   font-weight: 650;
 }
 </style>

@@ -27,7 +27,7 @@
   fit-content`) so its shape stays the same and only its size changes; a box
   that changes shape is stretched on the way. Keep the piece's own box the
   same size at every step: what sits below it is laid out by the slide and
-  would jump. In print, under reduced motion and outside the slideshow each
+  would jump. In print, under reduced motion and outside play mode each
   element is in its place at once.
 
   Optional CSS variables: --flip-duration (800ms).
@@ -49,7 +49,7 @@ const { isPrintMode } = useNav()
 const root = ref(null)
 let ready = false
 
-// Motion only where someone watches it happen: in the slideshow and the
+// Motion only where someone watches it happen: in play mode and the
 // presenter, never in print, in the overview, or under reduced motion.
 function still() {
   return !ready

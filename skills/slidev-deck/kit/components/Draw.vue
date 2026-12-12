@@ -26,7 +26,7 @@
 
   The figure's own style draws it (stroke, fill, colour); give each colour a
   fallback when the Presentation may change theme. In print, under reduced
-  motion and outside the slideshow, each element is at its final state at
+  motion and outside play mode, each element is at its final state at
   once (under reduced motion, a click fades its strokes in).
 
   Optional CSS variables: --draw-duration (900ms, the time one click takes to
@@ -43,7 +43,7 @@ const props = defineProps({
 const { $renderContext } = useSlideContext()
 const { isPrintMode } = useNav()
 
-// Motion only where someone watches it happen: in the slideshow and the
+// Motion only where someone watches it happen: in play mode and the
 // presenter, never in print or in the overview.
 const moving = () => !isPrintMode.value && ['slide', 'presenter', 'previewNext'].includes($renderContext.value)
 
@@ -54,7 +54,7 @@ const ready = ref(false)
 let marked = []
 
 function apply() {
-  for (const { el, at } of marked) el.classList.toggle('is-drawn', at <= props.step)
+  for (const { el, at } of marked) el.classList.toggle('draw--drawn', at <= props.step)
 }
 
 onMounted(() => {
@@ -107,12 +107,12 @@ watch(() => props.step, apply)
   opacity: 0;
 }
 
-.draw :deep(.draw__stroke.is-drawn) {
+.draw :deep(.draw__stroke.draw--drawn) {
   stroke-dashoffset: 0;
   opacity: 1;
 }
 
-.draw :deep(.draw__fade.is-drawn) {
+.draw :deep(.draw__fade.draw--drawn) {
   opacity: 1;
 }
 
@@ -128,13 +128,13 @@ watch(() => props.step, apply)
 }
 
 /* Going forward: each stroke in turn, in the order the figure is written. */
-.draw--moving :deep(.draw__stroke.is-drawn) {
+.draw--moving :deep(.draw__stroke.draw--drawn) {
   transition:
     stroke-dashoffset calc(var(--draw-duration, 900ms) / var(--draw-count, 1)) var(--draw-ease) calc(var(--draw-duration, 900ms) * var(--draw-order, 0) / var(--draw-count, 1)),
     opacity 0ms linear calc(var(--draw-duration, 900ms) * var(--draw-order, 0) / var(--draw-count, 1));
 }
 
-.draw--moving :deep(.draw__fade.is-drawn) {
+.draw--moving :deep(.draw__fade.draw--drawn) {
   transition: opacity calc(var(--draw-duration, 900ms) / var(--draw-count, 1)) var(--draw-ease) calc(var(--draw-duration, 900ms) * var(--draw-order, 0) / var(--draw-count, 1));
 }
 
@@ -145,8 +145,8 @@ watch(() => props.step, apply)
 
   .draw--moving :deep(.draw__stroke),
   .draw--moving :deep(.draw__fade),
-  .draw--moving :deep(.draw__stroke.is-drawn),
-  .draw--moving :deep(.draw__fade.is-drawn) {
+  .draw--moving :deep(.draw__stroke.draw--drawn),
+  .draw--moving :deep(.draw__fade.draw--drawn) {
     transition: opacity 150ms ease-out;
   }
 }

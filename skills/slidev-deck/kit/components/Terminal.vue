@@ -6,12 +6,8 @@
   columns stay aligned.
 
   <Terminal
-    command="python3 lookup.py"
-    :output="[
-      '    names        list',
-      '    1,000     12.0 µs',
-    ]"
-    recorded="Recorded on the presenter's laptop, 1 December"
+    command="python3 -c 'print(17 % 8)'"
+    :output="['1']"
   />
 
   Give `output` as one string per line, each in single quotes, so Markdown

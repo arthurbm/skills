@@ -37,7 +37,7 @@ const current = computed(() => (props.mark ? $frontmatter.section : undefined))
         v-for="(section, i) in sections"
         :key="section"
         class="agenda__item"
-        :class="{ 'is-current': section === current }"
+        :class="{ 'agenda--current': section === current }"
         :aria-current="section === current ? 'step' : undefined"
       >
         <span class="agenda__number">{{ String(i + 1).padStart(2, '0') }}</span>
@@ -74,7 +74,7 @@ const current = computed(() => (props.mark ? $frontmatter.section : undefined))
   content: none;
 }
 
-.agenda__item.is-current {
+.agenda__item.agenda--current {
   border-left-color: var(--outline-mark, var(--slidev-theme-primary));
   font-weight: 650;
 }

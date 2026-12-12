@@ -37,7 +37,7 @@ const { sections, current } = useSections()
         v-for="(section, i) in sections"
         :key="section"
         class="section-trail__item"
-        :class="{ 'is-current': section === current }"
+        :class="{ 'section-trail--current': section === current }"
         :aria-current="section === current ? 'step' : undefined"
         data-measure="label"
       >
@@ -75,13 +75,13 @@ const { sections, current } = useSections()
   content: none;
 }
 
-.section-trail__item.is-current {
+.section-trail__item.section-trail--current {
   color: currentColor;
   opacity: 1;
   font-weight: 600;
 }
 
-.section-trail__item.is-current::after {
+.section-trail__item.section-trail--current::after {
   content: '';
   position: absolute;
   inset: auto 0 0 0;

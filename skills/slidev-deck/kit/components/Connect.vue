@@ -21,7 +21,7 @@
   pixels, so the links hold at any window size, in the presenter and its
   preview, in the overview and in print, and follow the elements when the
   layout changes (a click that moves them, a font that loads late). In print,
-  under reduced motion and outside the slideshow a link is there at once,
+  under reduced motion and outside play mode a link is there at once,
   without being drawn; under reduced motion it fades in.
 
   Optional CSS variables: --connect-color (Slidev's primary colour),
@@ -39,7 +39,7 @@ const props = defineProps({
 const { $renderContext } = useSlideContext()
 const { isPrintMode } = useNav()
 
-// Motion only where someone watches it happen: in the slideshow and the
+// Motion only where someone watches it happen: in play mode and the
 // presenter, never in print or in the overview.
 const moving = () => !isPrintMode.value && ['slide', 'presenter', 'previewNext'].includes($renderContext.value)
 
