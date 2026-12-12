@@ -1,40 +1,65 @@
-# skills
+# Agent skills for presenting and learning
 
-Agent skills by Arthur Brito Medeiros, in the [Agent Skills](https://skills.sh) format: each skill is a folder with a `SKILL.md` for agents such as Claude Code, Codex and Cursor.
+Build a Slidev Presentation for a specific audience or study a topic over several sessions. These [Agent Skills](https://skills.sh) by Arthur Brito Medeiros work with coding agents such as Claude Code, Codex and Cursor.
+
+| Skill | What you get |
+| --- | --- |
+| [`slidev-deck`](skills/slidev-deck/SKILL.md) | A new or revised Slidev Presentation with speaker notes, readability checks at every click and a backup PDF. |
+| [`study-notebook`](skills/study-notebook/SKILL.md) | A published Notebook with interactive Lessons, quick References and a study plan that picks up where you left off. |
 
 ## Install
 
-One skill:
+From the project where you want to use a skill, run the command for that skill.
 
-```bash
-npx skills add arthurbm/skills --skill <name>
+```sh
+npx skills add arthurbm/skills --skill slidev-deck
 ```
 
-Every skill in the repository:
-
-```bash
-npx skills add arthurbm/skills
+```sh
+npx skills add arthurbm/skills --skill study-notebook
 ```
 
-## Skills
+To install both, run `npx skills add arthurbm/skills --skill '*'`.
 
-| Skill | What it does |
-|---|---|
-| [`slidev-deck`](skills/slidev-deck/SKILL.md) | Makes, revises and presents a Slidev Presentation, from where it will be seen to the day it is given, measuring every slide at every click before calling it done. |
-| [`study-notebook`](skills/study-notebook/SKILL.md) | Teaches a topic over many sessions, publishing Lessons and References in a Notebook site with interactive practice. |
+## Try it
 
-## Layout
+### Prepare a Presentation
 
-Each skill lives in `skills/<name>/`. A skill derived from someone else's work carries a `CREDITS.md` with what came from where and the upstream license.
+> Use slidev-deck to explain how a hash table finds a key. I have 20 minutes in a classroom with a projector. The students know lists and sorting but haven't studied hashing.
 
-## Checks
+You review the outline, then preview three slides before the agent writes the rest. To revise an existing Presentation, start in the folder containing `slides.md` and describe what you want to change.
 
-```bash
+See the [outline and timing](tests/slidev-deck/sample/PRESENTATION.md) and [section files](tests/slidev-deck/sample/pages/) for this example.
+
+### Start a Notebook
+
+> Use study-notebook to teach me how to read SQL query plans. I can write joins, but I can't tell why a query is slow. I have 20 minutes a day.
+
+The agent uses your goal to plan the Lessons. Each Lesson pairs an interactive example with practice and feedback. Return to the same workspace for your next session so the agent can use your progress to choose what to cover next.
+
+The [Notebook setup guide](skills/study-notebook/NOTEBOOK-SCAFFOLD.md) covers creating and deploying the site. If you want a private Notebook, set up access controls before publishing the first Lesson.
+
+## Working on this repository
+
+Each skill lives in [`skills/`](skills/) and starts with a `SKILL.md`. Skills adapted from other work include a `CREDITS.md` with the original sources and licenses.
+
+### Run the checks
+
+You'll need Node.js 22 or later, pnpm and `agent-browser` on your PATH. If you haven't set up the browser yet, run these commands once.
+
+```sh
+npm install -g agent-browser
+agent-browser install
+```
+
+From the repository root, run the full suite.
+
+```sh
 pnpm check
 ```
 
-Runs every check in `tests/` with Node's own test runner. The checks use real tools in temporary folders outside the repository: the `skills` CLI installs this repository into an empty project, and Slidev builds Presentations assembled from `slidev-deck`'s template. They need Node 22 or later, pnpm, `agent-browser` on PATH with its browser installed (`npm install -g agent-browser` then `agent-browser install`), and a network connection the first time, to fetch the CLI, Slidev and the Chromium that Slidev exports with. [`tests/slidev-deck/README.md`](tests/slidev-deck/README.md) says what the `slidev-deck` checks cover.
+The checks install the skills in a temporary project, build sample Presentations and test them in a browser. The first run needs network access to download the skills CLI, Slidev and Chromium. See [test coverage and individual checks](tests/slidev-deck/README.md).
 
 ## License
 
-[MIT](LICENSE).
+[MIT](LICENSE)
