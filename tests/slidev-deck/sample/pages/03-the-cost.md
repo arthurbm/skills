@@ -23,7 +23,7 @@ Last section. 10 seconds.
 />
 
 <!--
-Read across the last column: fast, unordered, half empty. 45 seconds.
+Read across the last column: fast, unordered, half empty. 30 seconds.
 -->
 
 ---
@@ -407,7 +407,15 @@ def find(table, key):
 </CodeWalk>
 
 <!--
-One click per line group: the start slot, the walk, the answer. 60 seconds.
+A table with at least one gap and no deletions.
+
+[click] Compute the start slot.
+
+[click] Walk past other keys and wrap at the end.
+
+[click] Return the key or None.
+
+50 seconds.
 -->
 
 ---
@@ -545,7 +553,11 @@ kim was never stored, and hashes to slot 3. Follow the lookup.
 </style>
 
 <!--
-The second line rises into place at the click. 40 seconds.
+Ask how to keep the load low as keys arrive.
+
+[click] Double the capacity and reinsert the keys.
+
+30 seconds.
 -->
 
 ---

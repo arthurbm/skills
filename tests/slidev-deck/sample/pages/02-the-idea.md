@@ -18,7 +18,7 @@ def slot(key, size):
 ```
 
 <!--
-The key computes its own address. 90 seconds.
+The key computes its own address. 70 seconds.
 -->
 
 ---

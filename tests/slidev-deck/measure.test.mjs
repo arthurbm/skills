@@ -126,3 +126,23 @@ test('screenshots are taken only when asked for: one of each slide at its final 
   const elsewhere = (await listFiles(presentations.sample)).filter((path) => path.endsWith('.png') && !/^(node_modules|shots)\//.test(path))
   assert.deepEqual(elsewhere, [], 'no screenshot lands anywhere else in the Presentation')
 })
+
+test('each slide has timed notes and a cue per click within its section budget', async () => {
+  const dir = presentations.sample
+  const { slides } = await loadSlides(dir)
+  const { report } = await measured('sample', 'agent-browser')
+  const context = await readFile(join(dir, 'PRESENTATION.md'), 'utf8')
+  const budget = [...context.matchAll(/^### .*\(([\d.]+) min\)/gm)].map(([, minutes]) => Number(minutes) * 60)
+  const times = new Map()
+  const missing = []
+  for (const { index, note, frontmatter } of slides) {
+    const seconds = Number(/(\d+) seconds\./.exec(note)?.[1])
+    assert.ok(seconds > 0, `slide ${index + 1} has a time`)
+    const section = frontmatter.section ?? 'Opening'
+    times.set(section, (times.get(section) ?? 0) + seconds)
+    const clicks = report.states.filter((state) => state.slide === index + 1).length - 1
+    const cues = note.match(/^\[click\]\s+\S/gm)?.length ?? 0
+    if (cues !== clicks) missing.push({ slide: index + 1, clicks, cues })
+  }
+  assert.deepEqual({ seconds: [...times.values()], missing }, { seconds: budget, missing: [] })
+})
